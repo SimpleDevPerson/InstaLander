@@ -154,7 +154,8 @@ internal object FollowerTracking {
         if (count != null) edit.putLong("count", count)
         edit.apply()
         val previous = old.count ?: return
-        if (count == null || count == previous || !canNotify(context)) return
+        // Increases update the baseline above; only decreases trigger a notification.
+        if (count == null || count >= previous || !canNotify(context)) return
 
         val strings = AppLanguage.context(context)
         val manager = context.getSystemService(NotificationManager::class.java)

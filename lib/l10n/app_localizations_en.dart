@@ -484,7 +484,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get followerTrackingDescription =>
-      'Checks the follower count when enabled and once a day after that. You’ll be notified when the count changes. With this setting off, the app doesn’t run in the background to check followers.';
+      'Checks the follower count when enabled and once a day after that. You’ll only be notified when the count decreases. Increases are recorded without notifications. With this setting off, the app doesn’t run in the background to check followers.';
 
   @override
   String get followerTrackingChooseProfile =>

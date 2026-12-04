@@ -925,7 +925,7 @@ abstract class AppLocalizations {
   /// No description provided for @followerTrackingDescription.
   ///
   /// In it, this message translates to:
-  /// **'Controlla il numero di follower all’attivazione e poi una volta al giorno. Ti avvisa quando il conteggio cambia. Con il toggle disattivato, l’app non gira in background per controllare i follower.'**
+  /// **'Controlla il numero di follower all’attivazione e poi una volta al giorno. Ti avvisa solo quando il conteggio diminuisce. Gli aumenti vengono registrati senza notifiche. Con il toggle disattivato, l’app non gira in background per controllare i follower.'**
   String get followerTrackingDescription;
 
   /// No description provided for @followerTrackingChooseProfile.

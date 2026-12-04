@@ -1,18 +1,17 @@
-# InstaLander 0.9.3 McConaughey
+# InstaLander 0.9.4 McConaughey
 Alright, alright, alright.
 
-Novità rispetto a 0.9.2 · build 2041.
+Novità rispetto a 0.9.3 · build 2042.
 
-- La **Timeline** distingue i nuovi follower dai profili persi con pillole verdi e rosse e mostra i conteggi prima e dopo ogni variazione. I cambi di nome confermati non vengono contati come nuovi follower o perdite.
-- Il piccolo pulsante **?**, subito dopo l’ultimo elemento della Timeline, spiega come leggere gli intervalli e i conteggi intermedi.
-- Dalle importazioni ZIP successive alla prima puoi scegliere **Solo follower**, conservando seguiti e cronologia, oppure **Ricomincia da zero**, importando entrambe le liste e azzerando cronologia e whitelist. Uno ZIP non valido lascia intatti i dati precedenti.
-- Anche per gli ZIP la data viene ricavata dal file originale; il calendario si apre solo quando non è disponibile.
+- Il **Controllo automatico** invia notifiche solo quando il numero dei follower diminuisce rispetto all’ultima lettura riuscita.
+- Gli aumenti aggiornano il conteggio di riferimento senza generare notifiche. Per esempio, un aumento da 478 a 479 resta silenzioso; una successiva diminuzione da 479 a 478 genera l’avviso.
+- Testo delle notifiche e descrizione nelle impostazioni aggiornati in italiano, inglese e spagnolo.
 
 ## Download
 
-- InstaLander-0.9.3-universal.apk per tutti i dispositivi supportati.
+- InstaLander-0.9.4-universal.apk per tutti i dispositivi supportati.
 - APK dedicati per ARM64, ARM a 32 bit e x86 a 64 bit.
-- InstaLander-0.9.3.aab per la distribuzione tramite store.
+- InstaLander-0.9.4.aab per la distribuzione tramite store.
 - SHA256SUMS.txt con i checksum dei cinque pacchetti.
 
 Android minimo: 8.0 (API 26).

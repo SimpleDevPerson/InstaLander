@@ -137,7 +137,7 @@
   "autoWhitelistDescription": "Desde la segunda exportación de seguidores, añade las cuentas que ya seguías y que nunca han aparecido entre tus seguidores importados. Las cuentas que dejan de seguirte permanecen en el Informe.",
   "followerTrackingNotifications": "Notificaciones",
   "followerTrackingAutomatic": "Comprobación automática",
-  "followerTrackingDescription": "Comprueba el número de seguidores al activarlo y luego una vez al día. Recibirás un aviso si el número cambia. Si desactivas esta opción, la app no se ejecuta en segundo plano para comprobar los seguidores.",
+  "followerTrackingDescription": "Comprueba el número de seguidores al activarlo y luego una vez al día. Solo recibirás un aviso si el número disminuye. Los aumentos se registran sin notificaciones. Si desactivas esta opción, la app no se ejecuta en segundo plano para comprobar los seguidores.",
   "followerTrackingChooseProfile": "Añade un perfil para activar el seguimiento.",
   "followerTrackingAdd": "Añadir perfil seguido",
   "followerTrackingEdit": "Editar perfil seguido",

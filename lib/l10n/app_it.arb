@@ -214,7 +214,7 @@
   "autoWhitelistDescription": "Dalla seconda esportazione dei follower, aggiunge i profili che seguivi già e che non risultano mai tra i follower importati. Chi smette di seguirti resta nel Report.",
   "followerTrackingNotifications": "Notifiche",
   "followerTrackingAutomatic": "Controllo automatico",
-  "followerTrackingDescription": "Controlla il numero di follower all’attivazione e poi una volta al giorno. Ti avvisa quando il conteggio cambia. Con il toggle disattivato, l’app non gira in background per controllare i follower.",
+  "followerTrackingDescription": "Controlla il numero di follower all’attivazione e poi una volta al giorno. Ti avvisa solo quando il conteggio diminuisce. Gli aumenti vengono registrati senza notifiche. Con il toggle disattivato, l’app non gira in background per controllare i follower.",
   "followerTrackingChooseProfile": "Aggiungi un profilo per attivare il tracciamento.",
   "followerTrackingAdd": "Aggiungi profilo tracciato",
   "followerTrackingEdit": "Modifica profilo tracciato",

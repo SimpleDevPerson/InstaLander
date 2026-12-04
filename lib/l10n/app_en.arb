@@ -137,7 +137,7 @@
   "autoWhitelistDescription": "From the second follower export, adds accounts you already followed that have never appeared in your imported followers. Accounts that unfollow you stay in the Report.",
   "followerTrackingNotifications": "Notifications",
   "followerTrackingAutomatic": "Automatic check",
-  "followerTrackingDescription": "Checks the follower count when enabled and once a day after that. You’ll be notified when the count changes. With this setting off, the app doesn’t run in the background to check followers.",
+  "followerTrackingDescription": "Checks the follower count when enabled and once a day after that. You’ll only be notified when the count decreases. Increases are recorded without notifications. With this setting off, the app doesn’t run in the background to check followers.",
   "followerTrackingChooseProfile": "Add a profile to turn on tracking.",
   "followerTrackingAdd": "Add tracked profile",
   "followerTrackingEdit": "Edit tracked profile",

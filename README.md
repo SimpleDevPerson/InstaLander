@@ -18,7 +18,7 @@ Scarica l' APK per il tuo dispositvo dalla [release più recente](https://github
 - Riconoscimento dei possibili cambi di username, con conferma manuale.
 - Apertura dei profili nell'app Instagram o nel browser predefinito, a scelta dalle impostazioni, con indicazione di quelli già visitati.
 - Promemoria periodici per richiedere una nuova esportazione.
-- Controllo automatico del numero di follower di un profilo scelto, con notifica quando il conteggio cambia.
+- Controllo automatico del numero di follower di un profilo scelto, con notifica solo quando il conteggio diminuisce. Gli aumenti aggiornano il conteggio di riferimento senza notifiche.
 - Temi Samsung One UI e Material Design Expressive, con modalità chiara e scura.
 - Quattro icone selezionabili nelle impostazioni: Smiley face chiara (predefinita), Smiley face scura, Instander chiara e Instander scura. Le scelte già salvate vengono mantenute.
 - Interfaccia in italiano, inglese e spagnolo, con rilevamento della lingua del telefono e selezione manuale nelle impostazioni.

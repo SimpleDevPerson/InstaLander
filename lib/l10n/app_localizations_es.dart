@@ -490,7 +490,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get followerTrackingDescription =>
-      'Comprueba el número de seguidores al activarlo y luego una vez al día. Recibirás un aviso si el número cambia. Si desactivas esta opción, la app no se ejecuta en segundo plano para comprobar los seguidores.';
+      'Comprueba el número de seguidores al activarlo y luego una vez al día. Solo recibirás un aviso si el número disminuye. Los aumentos se registran sin notificaciones. Si desactivas esta opción, la app no se ejecuta en segundo plano para comprobar los seguidores.';
 
   @override
   String get followerTrackingChooseProfile =>
