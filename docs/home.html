@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="InstaLander confronta le esportazioni Instagram sul tuo dispositivo Android. Report dei follower, Timeline e importazione facoltativa da Google Drive.">
+  <meta property="og:title" content="InstaLander — Il tuo report Instagram, sul tuo dispositivo">
+  <meta property="og:description" content="Importa le tue esportazioni, confronta i follower e segui i cambiamenti nel tempo. Senza fornire la password Instagram.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://simpledevperson.github.io/InstaLander/home.html">
+  <meta property="og:image" content="https://simpledevperson.github.io/InstaLander/images/instalander-banner.png">
+  <link rel="canonical" href="https://simpledevperson.github.io/InstaLander/home.html">
+  <link rel="icon" type="image/png" href="images/instalander-logo.png">
+  <title>InstaLander — Il tuo report Instagram, sul tuo dispositivo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e1118; --panel: #171d29; --panel-alt: #1c2535;
+      --text: #f0f3fb; --muted: #b7c2d6; --line: #334056;
+      --accent: #b7d0ff; --accent-ink: #122443;
+      --green-bg: #173729; --green-text: #b6f0ca; --green-line: #3d7955;
+      --red-bg: #3e222b; --red-text: #ffccd5; --red-line: #a75b6d;
+      font: 100%/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 1.5rem; }
+    body { margin: 0; color: var(--text); background: radial-gradient(ellipse at 90% 0, #263d682e, transparent 40%), var(--bg); }
+    a { color: var(--accent); text-underline-offset: .25em; }
+    a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; border-radius: 4px; }
+    img { display: block; max-width: 100%; }
+    .wrap { width: min(1080px, calc(100% - 48px)); margin-inline: auto; }
+    .skip { position: absolute; top: -100px; left: 16px; padding: 12px 20px; background: var(--accent); color: var(--accent-ink); z-index: 2; }
+    .skip:focus { top: 12px; }
+    .site-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 100px; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); font-size: 1.2rem; font-weight: 750; text-decoration: none; }
+    .brand img { width: 44px; height: 44px; object-fit: contain; }
+    nav { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+    nav a { display: inline-block; padding-block: 12px; color: var(--muted); font-size: .9rem; text-decoration: none; }
+    nav a:hover { color: var(--text); text-decoration: underline; }
+    .hero { display: grid; grid-template-columns: 1.12fr .88fr; align-items: center; gap: 68px; padding-block: 82px 90px; }
+    .eyebrow { margin: 0 0 16px; color: var(--accent); font-size: .875rem; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(2.6rem, 5.2vw, 4.4rem); line-height: 1.08; letter-spacing: -.055em; font-weight: 780; text-wrap: balance; }
+    h1 span { display: block; color: var(--accent); }
+    .intro { max-width: 540px; margin-block: 26px; font-size: 1.125rem; color: var(--muted); }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-block: 30px 18px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; padding: 12px 20px; min-height: 48px; border: 1px solid var(--line); border-radius: 999px; font-weight: 650; text-decoration: none; }
+    .button.primary { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+    .button:hover { box-shadow: 0 0 0 3px var(--line); }
+    .small { font-size: .875rem; color: var(--muted); }
+    .preview { margin: 0; padding: 26px; background: var(--panel); border: 1px solid var(--line); border-radius: 28px; box-shadow: 0 24px 70px #00000030; }
+    .preview-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 30px; }
+    .preview-header strong { font-size: 1.25rem; }
+    .sample-label { font-size: .875rem; color: var(--muted); padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; }
+    .timeline-example { border-left: 2px solid var(--line); padding-left: 22px; margin-left: 6px; position: relative; }
+    .timeline-example::before { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; left: -8px; top: 6px; background: var(--accent); }
+    .example-title { margin: 0 0 6px; font-weight: 650; }
+    .count-line { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-block: 12px; }
+    .count-line .values { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pill { font-size: .875rem; border: 1px solid; padding: 4px 12px; border-radius: 999px; font-weight: 650; }
+    .pill.new { background: var(--green-bg); color: var(--green-text); border-color: var(--green-line); }
+    .pill.lost { background: var(--red-bg); color: var(--red-text); border-color: var(--red-line); }
+    .example-profile { background: var(--panel-alt); border-radius: 14px; padding: 14px 16px; margin-top: 22px; font-size: .95rem; }
+    figcaption { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); font-size: .875rem; color: var(--muted); }
+    .section { padding-block: 64px; border-top: 1px solid var(--line); }
+    .split { display: grid; grid-template-columns: .85fr 1.15fr; gap: 80px; }
+    h2 { margin: 0 0 20px; font-size: clamp(1.8rem, 3vw, 2.45rem); line-height: 1.2; letter-spacing: -.035em; text-wrap: balance; }
+    h3 { margin: 0 0 8px; font-size: 1.125rem; line-height: 1.4; }
+    p { margin: 0 0 16px; }
+    .muted { color: var(--muted); }
+    .features { display: grid; gap: 24px; }
+    .feature { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .feature:last-child { padding-bottom: 0; border-bottom: 0; }
+    .drive-panel { background: var(--panel); padding: 36px; border: 1px solid var(--line); border-radius: 24px; }
+    .drive-panel ul { margin: 20px 0 0; padding-left: 22px; }
+    .drive-panel li { margin-block: 12px; }
+    .data-row { padding-block: 18px; border-bottom: 1px solid var(--line); }
+    .data-row:first-child { padding-top: 0; }
+    .data-row dt { font-weight: 650; margin-bottom: 4px; }
+    .data-row dd { margin: 0; color: var(--muted); }
+    dl { margin: 0; }
+    details { border-bottom: 1px solid var(--line); padding-block: 18px; }
+    details:first-of-type { border-top: 1px solid var(--line); }
+    summary { font-weight: 650; cursor: pointer; min-height: 32px; }
+    details p { margin: 14px 0 0; color: var(--muted); }
+    .contact { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px; background: var(--panel); padding: 32px; border-radius: 22px; margin-block: 0 64px; }
+    .contact p { margin: 0; }
+    .contact a { overflow-wrap: anywhere; }
+    footer { border-top: 1px solid var(--line); padding-block: 30px 40px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-block: 18px; }
+    #english { scroll-margin-top: 32px; }
+    @media (max-width: 780px) {
+      .hero, .split { grid-template-columns: 1fr; gap: 36px; }
+      .hero { padding-block: 50px; }
+      .preview { max-width: 520px; width: 100%; }
+      .section { padding-block: 42px; }
+      .site-header { align-items: flex-start; padding-block: 20px; flex-wrap: wrap; }
+      .drive-panel { padding: 26px; }
+    }
+    @media (max-width: 420px) {
+      .wrap { width: calc(100% - 36px); }
+      h1 { font-size: 2.65rem; }
+      .preview { padding: 22px; }
+      .contact { padding: 24px; }
+      nav { gap: 2px 16px; }
+    }
+    @media (prefers-color-scheme: light) {
+      :root { color-scheme: light; --bg: #f5f7fc; --panel: #ffffff; --panel-alt: #eaf0fa; --text: #18243a; --muted: #485974; --line: #c4cfdf; --accent: #294f9b; --accent-ink: #ffffff; --green-bg: #e5f4ea; --green-text: #1a6035; --green-line: #7fab8d; --red-bg: #f9e8ec; --red-text: #94394b; --red-line: #cc909e; }
+      .preview { box-shadow: 0 20px 55px #2135520c; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#contenuto">Vai al contenuto</a>
+  <div class="wrap">
+    <header class="site-header">
+      <a class="brand" href="home.html" aria-label="InstaLander, homepage">
+        <img src="images/instalander-logo.png" alt="" width="44" height="44">
+        InstaLander
+      </a>
+      <nav aria-label="Navigazione principale">
+        <a href="#funzioni">L’app</a>
+        <a href="#google-drive">Google Drive</a>
+        <a href="index.html">Privacy</a>
+        <a href="#english" lang="en">English</a>
+      </nav>
+    </header>
+    <main id="contenuto">
+      <section class="hero" aria-labelledby="hero-title">
+        <div>
+          <p class="eyebrow">InstaLander per Android</p>
+          <h1 id="hero-title">Il tuo report Instagram.<span>Sul tuo dispositivo.</span></h1>
+          <p class="intro">Importa le tue esportazioni Instagram, scopri quali profili non ricambiano il follow e confronta i cambiamenti nel tempo. Senza fornire la password Instagram.</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/SimpleDevPerson/InstaLander/releases/latest">Scarica l’app</a>
+            <a class="button" href="index.html">Leggi la privacy</a>
+          </div>
+          <p class="small">Android 8.0 o successivo · Progetto open source di SimpleDevPerson</p>
+        </div>
+        <figure class="preview" aria-label="Esempio illustrativo del confronto tra esportazioni">
+          <div class="preview-header"><strong>Timeline</strong><span class="sample-label">Esempio</span></div>
+          <div class="timeline-example">
+            <p class="example-title">Cosa è cambiato tra due esportazioni</p>
+            <p class="small">Nuovi follower e profili non più presenti</p>
+            <div class="count-line"><span class="pill new">9 nuovi</span><span class="values">471 → 480</span></div>
+            <div class="count-line"><span class="pill lost">1 perso</span><span class="values">480 → 479</span></div>
+            <p class="example-profile">Un profilo non compare più tra i follower.</p>
+          </div>
+          <figcaption>Dati illustrativi. Il totale intermedio spiega il saldo: non indica il momento esatto di un follow o unfollow.</figcaption>
+        </figure>
+      </section>
+
+      <section id="funzioni" class="section split" aria-labelledby="features-title">
+        <div><p class="eyebrow">Dai file al confronto</p><h2 id="features-title">Un modo chiaro di leggere i tuoi follower.</h2><p class="muted">Le liste arrivano dalle esportazioni che scegli tu. Il confronto e il report vengono elaborati sul dispositivo.</p></div>
+        <div class="features">
+          <article class="feature"><h3>Importa JSON o ZIP</h3><p class="muted">Carica le liste di follower e seguiti esportate da Instagram. Puoi selezionare i file dal dispositivo o, nelle build abilitate, da Google Drive.</p></article>
+          <article class="feature"><h3>Consulta il tuo Report</h3><p class="muted">Trova i profili che segui e che non ti seguono, cerca un nome, ordina i risultati e gestisci una whitelist per le esclusioni.</p></article>
+          <article class="feature"><h3>Segui i cambiamenti nella Timeline</h3><p class="muted">Confronta esportazioni successive per vedere i nuovi follower, i profili mancanti e i cambi di nome che hai confermato.</p></article>
+        </div>
+      </section>
+
+      <section id="google-drive" class="section split" aria-labelledby="drive-title">
+        <div><p class="eyebrow">Collegamento facoltativo</p><h2 id="drive-title">Le esportazioni, anche da Google Drive.</h2><p class="muted">Se Instagram salva le tue esportazioni su Drive, InstaLander può leggere gli ZIP o le cartelle con i JSON di follower e seguiti che scegli di importare.</p><p class="small">L’integrazione Drive è in fase di configurazione. Le release precedenti possono supportare soltanto l’importazione locale.</p></div>
+        <div class="drive-panel">
+          <h3>Perché viene richiesto l’accesso a Drive</h3>
+          <p class="muted">Per trovare le cartelle delle esportazioni e scaricare i file selezionati. Google mostra la richiesta di accesso in sola lettura ai file di Drive.</p>
+          <ul>
+            <li><strong>Scegli cosa importare.</strong> Gli ZIP e i JSON selezionati servono a costruire Report e Timeline.</li>
+            <li><strong>Il confronto resta sul dispositivo.</strong> Le liste non vengono inviate a un server dello sviluppatore.</li>
+            <li><strong>Puoi scollegare l’account.</strong> La revoca è disponibile nelle impostazioni dell’app e nel tuo account Google.</li>
+          </ul>
+          <p class="small" style="margin-top:24px">In questa integrazione le nuove esportazioni si cercano e importano dalla schermata Drive; non vengono importate automaticamente in background.</p>
+        </div>
+      </section>
+
+      <section class="section split" aria-labelledby="data-title">
+        <div><p class="eyebrow">I tuoi dati</p><h2 id="data-title">Accessi spiegati, scelte sotto controllo.</h2><p class="muted">Non serve un account InstaLander. Il collegamento a Google Drive è opzionale e distinto dall’importazione locale.</p><a href="index.html">Consulta l’informativa completa</a></div>
+        <dl>
+          <div class="data-row"><dt>File Instagram</dt><dd>Username, timestamp e date delle esportazioni vengono usati per i confronti e lo storico locale.</dd></div>
+          <div class="data-row"><dt>Collegamento Google</dt><dd>Email dell’account e ultima cartella scelta sono conservate sul dispositivo. I file sul Drive vengono letti, senza modificarli o eliminarli.</dd></div>
+          <div class="data-row"><dt>Servizi facoltativi</dt><dd>Foto profilo, controllo del numero di follower e pubblicità possono comportare richieste a servizi esterni, come descritto nell’informativa privacy.</dd></div>
+        </dl>
+      </section>
+
+      <section class="section split" aria-labelledby="questions-title">
+        <div><p class="eyebrow">Da sapere</p><h2 id="questions-title">Prima di iniziare.</h2></div>
+        <div>
+          <details><summary>Devo accedere a Instagram dall’app?</summary><p>No. InstaLander confronta i file esportati da Instagram e non richiede la tua password Instagram. Per usare Drive, l’autorizzazione viene gestita separatamente da Google.</p></details>
+          <details><summary>La Timeline indica quando qualcuno ha smesso di seguirmi?</summary><p>Mostra le differenze tra due esportazioni, non il momento esatto dell’unfollow. Un profilo assente potrebbe anche aver cambiato nome o non essere più disponibile.</p></details>
+          <details><summary>Il controllo online legge la lista dei follower?</summary><p>No. Il controllo automatico legge il numero di follower e può notificare una diminuzione. Per identificare i profili mancanti serve confrontare le liste di due esportazioni.</p></details>
+        </div>
+      </section>
+
+      <section id="english" class="section" lang="en" aria-labelledby="english-title">
+        <p class="eyebrow">English overview</p><h2 id="english-title">InstaLander: your Instagram report, on your device.</h2>
+        <p class="muted">InstaLander is an Android app by SimpleDevPerson. It compares Instagram follower and following exports to build a report and a timeline of changes. It does not require your Instagram password or an InstaLander account.</p>
+        <p class="muted">The optional Google Drive integration requests read-only access to browse folders and download the ZIP or JSON exports you select. Comparisons run on your device; follower lists are not uploaded to a developer server. You can disconnect Google Drive from the app settings or your Google Account. The integration is being configured and may not be included in older releases.</p>
+        <p class="muted">New recurring exports are found by refreshing the Drive screen and imported on request. The app does not import them automatically in the background.</p>
+        <a href="index.html#english">Read the privacy policy in English</a>
+      </section>
+
+      <section class="contact" aria-labelledby="contact-title">
+        <div><h3 id="contact-title">Sviluppo e contatti</h3><p class="muted">InstaLander è un progetto di SimpleDevPerson.</p></div>
+        <a href="mailto:iulalex0301@gmail.com">iulalex0301@gmail.com</a>
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="home.html">InstaLander</a>
+      <div class="footer-links"><a href="index.html">Informativa privacy / Privacy policy</a><a href="https://github.com/SimpleDevPerson/InstaLander">Codice sorgente</a><a href="https://github.com/SimpleDevPerson/InstaLander/releases/latest">Download</a></div>
+      <p class="small">InstaLander non è affiliata a Meta, Instagram o Google. I rispettivi nomi e marchi appartengono ai loro titolari.</p>
+    </footer>
+  </div>
+</body>
+</html>

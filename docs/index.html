@@ -31,8 +31,8 @@
   <header>
     <p>InstaLander · Android</p>
     <h1>Informativa privacy<br><span lang="en">Privacy policy</span></h1>
-    <nav aria-label="Lingua / Language"><a href="#italiano">Italiano</a> · <a href="#english" lang="en">English</a></nav>
-    <p class="meta">Ultimo aggiornamento / Last updated: <time datetime="2026-11-19">19 novembre 2026 / 19 November 2026</time></p>
+    <nav aria-label="Lingua / Language"><a href="home.html">InstaLander</a> · <a href="#italiano">Italiano</a> · <a href="#english" lang="en">English</a></nav>
+    <p class="meta">Ultimo aggiornamento / Last updated: <time datetime="2026-12-10">10 dicembre 2026 / 10 December 2026</time></p>
   </header>
 
   <section id="italiano" aria-labelledby="it-title">
@@ -42,6 +42,10 @@
     <h3>Dati importati ed elaborazione sul dispositivo</h3>
     <p>L'app legge i file JSON o gli archivi ZIP selezionati da te. Dagli archivi utilizza i file relativi a follower e profili seguiti. Elabora username, collegamenti ai profili, timestamp del follow e date delle esportazioni per produrre il report, lo storico, la timeline e le possibili associazioni tra username.</p>
     <p>Le copie dei dati importati, lo storico, la whitelist, le associazioni confermate, i profili contrassegnati come visitati e le preferenze vengono conservati nello spazio dell'app sul dispositivo. Il confronto viene eseguito localmente: l'app non carica gli archivi, le liste complete o i report su un server dello sviluppatore. Non è presente un servizio di analisi o di segnalazione degli errori gestito dallo sviluppatore.</p>
+
+    <h3>Collegamento facoltativo a Google Drive</h3>
+    <p>Se colleghi Google Drive, l'app richiede tramite Google l'autorizzazione di sola lettura per elencare cartelle e file e scaricare le esportazioni selezionate. Le richieste HTTPS vanno direttamente a Google; l'app non modifica o elimina file sul Drive. Email dell'account e cartella scelta sono conservati localmente. I token restano in memoria e nella cache dei servizi Google, senza essere scritti nelle preferenze Flutter. Le esportazioni vengono elaborate sul dispositivo.</p>
+    <p>Puoi revocare l'accesso con <strong>Impostazioni → Google Drive → Scollega Google Drive</strong>. Cancellare tutti i dati elimina i riferimenti locali; il consenso può essere revocato anche dalla gestione delle app collegate nel tuo account Google. Consulta l'<a href="https://policies.google.com/privacy">informativa di Google</a>.</p>
 
     <h3>Foto profilo e apertura di collegamenti</h3>
     <p>L'opzione <strong>Mostra le foto profilo</strong> è inizialmente attiva. Per i profili visualizzati, l'app richiede tramite HTTPS la pagina pubblica <code>instagram.com/username/</code> e la relativa immagine dai server di Instagram/Meta. Questi servizi ricevono lo username richiesto, l'indirizzo IP e i dati tecnici della connessione. Le immagini scaricate sono mantenute in memoria durante la sessione, senza una cache permanente delle foto gestita dall'app.</p>
@@ -78,6 +82,10 @@
     <h3>Imported data and on-device processing</h3>
     <p>The app reads JSON files or ZIP archives you select. From archives it uses the follower and following files. It processes usernames, profile links, follow timestamps and export dates to generate reports, import history, the timeline and possible username matches.</p>
     <p>Imported data copies, history, the whitelist, confirmed username matches, profiles marked as visited and preferences are stored in the app's storage on your device. Comparisons run locally. The app does not upload exports, complete lists or reports to a developer server. There is no developer-operated analytics or crash-reporting service.</p>
+
+    <h3>Optional Google Drive connection</h3>
+    <p>If you connect Google Drive, the app requests read-only authorization through Google to list folders and files and download selected exports. HTTPS requests go directly to Google; the app does not modify or delete Drive files. The account email and selected folder are stored locally. Tokens remain in memory and Google's services cache without being written to Flutter preferences. Exports are processed on the device.</p>
+    <p>You can revoke access through <strong>Settings → Google Drive → Disconnect Google Drive</strong>. Clearing all app data removes local connection references; consent can also be revoked through your Google Account's connected apps settings. Read <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>
 
     <h3>Profile pictures and external links</h3>
     <p><strong>Show profile pictures</strong> is enabled by default. For displayed profiles, the app requests the public <code>instagram.com/username/</code> page and its image from Instagram/Meta servers over HTTPS. These services receive the requested username, your IP address and technical connection information. Downloaded pictures stay in memory for the session; the app does not maintain a persistent picture cache.</p>
