@@ -10,6 +10,7 @@ import 'providers/theme_provider.dart';
 import 'screens/main_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/whitelist_screen.dart';
+import 'services/drive_auto_import_service.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -18,6 +19,23 @@ Future<void> main() async {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
   runApp(const InstagramFollowerCheckerApp());
+}
+
+/// Android creates this engine only for a bounded, scheduled Drive check.
+@pragma('vm:entry-point')
+Future<void> driveSyncMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  var pending = false;
+  try {
+    pending = (await DriveAutoImportService.instance.run(
+      background: true,
+      force: true,
+    )).pending;
+  } finally {
+    await const MethodChannel(
+      'com.simpledevperson.instalander/drive_sync',
+    ).invokeMethod<void>('finished', pending);
+  }
 }
 
 class InstagramFollowerCheckerApp extends StatelessWidget {

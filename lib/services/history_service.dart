@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../l10n/app_strings.dart';
@@ -19,11 +20,29 @@ class DuplicateFollowerFileException implements Exception {
 
 class HistoryService {
   static const fileName = 'import_history.json';
+  static const _lock = MethodChannel(
+    'com.simpledevperson.instalander/history_lock',
+  );
   static Future<void> _pendingWrite = Future.value();
 
   /// Serialize imports and whitelist edits so rapid taps cannot lose a write.
   static Future<void> write(Future<void> Function() action) {
-    final result = _pendingWrite.then((_) => action());
+    final result = _pendingWrite.then((_) async {
+      var locked = false;
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        try {
+          await _lock.invokeMethod<void>('acquire');
+          locked = true;
+        } on MissingPluginException {
+          // Unit tests and non-Android hosts retain the in-isolate queue.
+        }
+      }
+      try {
+        await action();
+      } finally {
+        if (locked) await _lock.invokeMethod<void>('release');
+      }
+    });
     _pendingWrite = result.then<void>(
       (_) {},
       onError: (Object _, StackTrace _) {},
@@ -72,6 +91,7 @@ class HistoryService {
       date: DateTime.parse(snapshot['date'] as String),
       name: file?['name'] as String?,
       fingerprint: file?['fingerprint'] as String?,
+      fromGoogleDrive: snapshot['fromGoogleDrive'] == true,
     );
   }
 
@@ -154,6 +174,8 @@ class HistoryService {
           rebuilt.add(
             ImportSnapshot(
               date: original.date,
+              fromGoogleDrive: original.fromGoogleDrive,
+              driveExportId: original.driveExportId,
               estimatedDate: original.estimatedDate,
               followersImported: hasFollowers,
               followingImported: hasFollowing,
@@ -230,6 +252,9 @@ class HistoryService {
     required DateTime date,
     bool autoWhitelistOnImport = true,
     bool restartHistory = false,
+    bool fromGoogleDrive = false,
+    String? driveExportId,
+    Future<bool> Function()? canImport,
     String? path,
     ResolveUsernameChanges? resolveUsernameChanges,
   }) => write(
@@ -238,6 +263,9 @@ class HistoryService {
       date: date,
       autoWhitelistOnImport: autoWhitelistOnImport,
       restartHistory: restartHistory,
+      fromGoogleDrive: fromGoogleDrive,
+      driveExportId: driveExportId,
+      canImport: canImport,
       path: path,
       resolveUsernameChanges: resolveUsernameChanges,
     ),
@@ -248,9 +276,15 @@ class HistoryService {
     required DateTime date,
     required bool autoWhitelistOnImport,
     required bool restartHistory,
+    required bool fromGoogleDrive,
+    String? driveExportId,
+    Future<bool> Function()? canImport,
     String? path,
     ResolveUsernameChanges? resolveUsernameChanges,
   }) async {
+    if (canImport != null && !await canImport()) {
+      throw StateError('Import cancelled');
+    }
     path ??= (await getApplicationDocumentsDirectory()).path;
     final state = File('$path/$fileName');
     final followers = <String, InstagramUser>{};
@@ -356,6 +390,8 @@ class HistoryService {
     _applyUsernameChanges(nextFollowing, changes);
     final next = ImportSnapshot(
       date: date,
+      fromGoogleDrive: fromGoogleDrive,
+      driveExportId: driveExportId,
       followersImported: hasFollowers,
       followingImported: hasFollowing,
       hasFollowers: hasFollowers || (previous?.hasFollowers ?? false),
@@ -412,6 +448,9 @@ class HistoryService {
         automatic.addAll(candidates);
         whitelist.addAll(candidates);
       }
+    }
+    if (canImport != null && !await canImport()) {
+      throw StateError('Import cancelled');
     }
     history.add(next);
     await _save(state, (history, whitelist, automatic));

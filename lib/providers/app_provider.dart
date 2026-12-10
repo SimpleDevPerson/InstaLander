@@ -9,6 +9,7 @@ import '../models/username_change.dart';
 import '../services/data_service.dart';
 import '../services/debug_data_service.dart';
 import '../services/follower_tracking_service.dart';
+import '../services/google_drive_service.dart';
 import '../services/history_service.dart';
 import '../services/profile_launcher.dart';
 import '../services/reminder_service.dart';
@@ -294,6 +295,7 @@ class AppProvider extends ChangeNotifier {
         await ReminderService.setEnabled(false);
         await ReminderService.setIntervalMonths(1);
       }
+      await GoogleDriveService.instance.forget();
       await DataService.clearAppData();
       final preferences = await SharedPreferences.getInstance();
       await preferences.clear();
@@ -399,6 +401,47 @@ class AppProvider extends ChangeNotifier {
     _sortedNonFollowers = snapshot.sortedNonFollowers;
     _stats = snapshot.stats;
     _hasData = _hasFollowersFile && _hasFollowingFile;
+  }
+
+  Future<void> loadDriveFiles(
+    Map<String, List<int>> files, {
+    required DateTime exportDate,
+    required ArchiveImportMode mode,
+    String? driveExportId,
+    ResolveUsernameChanges? resolveUsernameChanges,
+  }) async {
+    _setLoading(true);
+    _errorMessage = null;
+    try {
+      final selected = Map<String, List<int>>.of(files);
+      if (mode == ArchiveImportMode.followersOnly) {
+        selected.removeWhere(
+          (name, _) => !name.toLowerCase().startsWith('followers'),
+        );
+      }
+      await HistoryService.importFiles(
+        selected,
+        date: exportDate,
+        fromGoogleDrive: true,
+        driveExportId: driveExportId,
+        restartHistory: mode == ArchiveImportMode.restart,
+        autoWhitelistOnImport: _autoWhitelistOnImport,
+        resolveUsernameChanges: resolveUsernameChanges,
+      );
+      await _loadSavedFiles();
+    } on DuplicateFollowerFileException {
+      rethrow;
+    } catch (error) {
+      _errorMessage = AppStrings.current.loadFilesError(error.toString());
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> refreshImportedData() async {
+    if (_isLoading) return;
+    await _loadSavedFiles();
+    notifyListeners();
   }
 
   // Recompute derived data

@@ -1,6 +1,7 @@
 package com.simpledevperson.instalander
 
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.Manifest
 import android.os.Build
@@ -9,6 +10,21 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 open class MainActivity : FlutterActivity() {
+    private var driveSyncBridge: DriveSyncBridge? = null
+    private val googleDrive by lazy { GoogleDriveAuthorization(this) }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!googleDrive.onActivityResult(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
+    override fun onDestroy() {
+        driveSyncBridge?.dispose()
+        driveSyncBridge = null
+        googleDrive.dispose()
+        super.onDestroy()
+    }
     private var reminderResult: MethodChannel.Result? = null
     private var notificationAction: (() -> Boolean)? = null
 
@@ -39,6 +55,10 @@ open class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         FollowerTracking.restore(this)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        driveSyncBridge = DriveSyncBridge(applicationContext, messenger)
+        DriveSyncState.restore(this)
+        MethodChannel(messenger, "com.simpledevperson.instalander/google_drive")
+            .setMethodCallHandler(googleDrive::handle)
         MethodChannel(messenger, "com.simpledevperson.instalander/follower_tracking")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

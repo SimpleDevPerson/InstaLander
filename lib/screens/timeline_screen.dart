@@ -207,7 +207,46 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               color: colors.onSurfaceVariant,
                             ),
                             const SizedBox(width: 8),
-                            Expanded(child: _TimelineItemTitle(title)),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _TimelineItemTitle(title),
+                                  if (file.fromGoogleDrive)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: 4,
+                                        bottom: 4,
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: colors.secondaryContainer,
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                          border: Border.all(
+                                            color: colors.outlineVariant,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          strings.driveTitle,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelSmall
+                                              ?.copyWith(
+                                                color:
+                                                    colors.onSecondaryContainer,
+                                              ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                             IconButton(
                               tooltip: strings.timelineRemoveFile,
                               icon: const Icon(Icons.close, size: 18),

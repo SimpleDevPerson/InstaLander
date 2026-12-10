@@ -9,6 +9,74 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get driveTitle => 'Google Drive';
+
+  @override
+  String get driveDescription =>
+      'Conecta Google Drive con acceso de solo lectura y elige la carpeta de exportaciones de Instagram. Importa ZIP o carpetas con los JSON de seguidores y seguidos. Actualiza esta pantalla para encontrar nuevas exportaciones periódicas.';
+
+  @override
+  String get driveConnect => 'Conectar Google Drive';
+
+  @override
+  String get driveDisconnect => 'Desconectar Google Drive';
+
+  @override
+  String get driveRefresh => 'Buscar nuevas exportaciones';
+
+  @override
+  String get driveRoot => 'Mi unidad';
+
+  @override
+  String get driveImportFolder => 'Importar esta exportación';
+
+  @override
+  String get driveImportModeTitle => '¿Cómo quieres importar la exportación?';
+
+  @override
+  String get driveEmpty =>
+      'No hay carpetas, archivos ZIP ni listas de seguidores y seguidos aquí. Actualiza cuando la exportación de Instagram esté lista.';
+
+  @override
+  String get driveImportComplete => 'Exportación importada desde Google Drive.';
+
+  @override
+  String get driveChooseFolder =>
+      'Selecciona una carpeta más específica que contenga una sola exportación de Instagram.';
+
+  @override
+  String get driveNotConfigured =>
+      'La conexión con Google Drive aún no está configurada para esta versión de la app.';
+
+  @override
+  String get driveError =>
+      'No se puede leer Google Drive. Comprueba la conexión e inténtalo de nuevo.';
+
+  @override
+  String get driveNoFiles =>
+      'No se encontraron listas de seguidores. Abre la carpeta que contiene followers_*.json o selecciona su ZIP.';
+
+  @override
+  String get driveMultipleExports =>
+      'Esta carpeta contiene varias exportaciones. Abre la subcarpeta de la exportación que quieres importar.';
+
+  @override
+  String get driveTooLarge =>
+      'La exportación supera el límite de 128 MB. Elige una carpeta o ZIP con solo seguidores y seguidos.';
+
+  @override
+  String get drivePermission =>
+      'El acceso a Drive no está autorizado. Comprueba los permisos de la conexión e inténtalo de nuevo.';
+
+  @override
+  String get driveNotFound =>
+      'La carpeta o el archivo ya no está disponible. Vuelve a Mi unidad y selecciónalo de nuevo.';
+
+  @override
+  String get driveRateLimited =>
+      'Google Drive ha limitado temporalmente las solicitudes. Inténtalo en unos minutos.';
+
+  @override
   String get timelineHelpTitle => 'Cómo leer la Timeline';
 
   @override
@@ -1022,4 +1090,50 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get skip => 'Omitir';
+
+  @override
+  String get driveDiscover => 'Exportaciones de Meta';
+
+  @override
+  String get driveDiscoverDescription =>
+      'Las carpetas meta-… en la raíz de Drive se buscan automáticamente, de más reciente a más antigua. Toca una exportación para importarla. También puedes explorar Drive con el botón Inicio.';
+
+  @override
+  String get driveNoExports =>
+      'No se encontraron exportaciones de Meta en la raíz. Reintenta cuando termine la transferencia o explora Drive con el botón Inicio.';
+
+  @override
+  String get driveSyncTitle => 'Importación automática de Drive';
+
+  @override
+  String get driveSyncDescription =>
+      'Comprueba Drive al abrir la app y actualiza los seguidores conservando el historial. Usa exportaciones de un solo perfil de Instagram en la cuenta de Drive conectada.';
+
+  @override
+  String get driveSyncSetup =>
+      'Conecta Google Drive y completa una primera importación de seguidores y seguidos. Si falla el guardado, comprueba la conexión a Drive.';
+
+  @override
+  String get driveSyncBackground => 'Comprobar también con la app cerrada';
+
+  @override
+  String get driveSyncBackgroundDescription =>
+      'Android realiza una comprobación breve cuando hay conexión y batería suficiente. La frecuencia es aproximada: el sistema puede aplazarla.';
+
+  @override
+  String get driveSyncDaily => 'Cada día';
+
+  @override
+  String get driveSyncWeekly => 'Cada semana';
+
+  @override
+  String get driveSyncMonthly => 'Cada mes';
+
+  @override
+  String get driveSyncPending =>
+      'Exportación pendiente de verificación: los archivos deben permanecer sin cambios entre dos comprobaciones. Se realizan como máximo dos comprobaciones adicionales con la app cerrada.';
+
+  @override
+  String get driveSyncAttention =>
+      'Abre Google Drive en la app para completar la importación o volver a conectar. Los cambios de nombre requieren confirmación.';
 }

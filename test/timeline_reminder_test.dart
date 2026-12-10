@@ -67,6 +67,7 @@ void main() {
             date: DateTime(2026, 11, 23, 18),
             name: 'following.json',
             fingerprint: 'two',
+            fromGoogleDrive: true,
           ),
           (
             snapshotIndex: 1,
@@ -74,6 +75,7 @@ void main() {
             date: date,
             name: 'followers_1.json',
             fingerprint: 'one',
+            fromGoogleDrive: false,
           ),
           (
             snapshotIndex: 0,
@@ -81,6 +83,7 @@ void main() {
             date: DateTime(2026, 11, 22),
             name: 'followers_2.json',
             fingerprint: 'three',
+            fromGoogleDrive: false,
           ),
         ],
       );
@@ -97,6 +100,7 @@ void main() {
       expect(find.text('followers_1.json'), findsNothing);
       await tester.tap(find.text('File importati'));
       await tester.pumpAndSettle();
+      expect(find.text('Google Drive'), findsOneWidget);
       final followers = find.text('followers_1.json');
       final following = find.text('following.json');
       final otherBatch = find.text('followers_2.json');
@@ -387,6 +391,7 @@ void main() {
             date: DateTime(2026, 1, 1),
             name: 'followers_1.json',
             fingerprint: 'help-test',
+            fromGoogleDrive: false,
           ),
         ],
       );

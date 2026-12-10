@@ -100,6 +100,120 @@ abstract class AppLocalizations {
     Locale('it'),
   ];
 
+  /// No description provided for @driveTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Google Drive'**
+  String get driveTitle;
+
+  /// No description provided for @driveDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Collega Google Drive in sola lettura e scegli la cartella delle esportazioni Instagram. Puoi importare ZIP o cartelle con i JSON dei follower e dei seguiti. Aggiorna questa schermata per trovare le nuove esportazioni periodiche.'**
+  String get driveDescription;
+
+  /// No description provided for @driveConnect.
+  ///
+  /// In it, this message translates to:
+  /// **'Collega Google Drive'**
+  String get driveConnect;
+
+  /// No description provided for @driveDisconnect.
+  ///
+  /// In it, this message translates to:
+  /// **'Scollega Google Drive'**
+  String get driveDisconnect;
+
+  /// No description provided for @driveRefresh.
+  ///
+  /// In it, this message translates to:
+  /// **'Controlla nuove esportazioni'**
+  String get driveRefresh;
+
+  /// No description provided for @driveRoot.
+  ///
+  /// In it, this message translates to:
+  /// **'Il mio Drive'**
+  String get driveRoot;
+
+  /// No description provided for @driveImportFolder.
+  ///
+  /// In it, this message translates to:
+  /// **'Importa questa esportazione'**
+  String get driveImportFolder;
+
+  /// No description provided for @driveImportModeTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Come vuoi importare l’esportazione?'**
+  String get driveImportModeTitle;
+
+  /// No description provided for @driveEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna cartella, archivio ZIP o lista di follower e seguiti trovata qui. Aggiorna quando l’esportazione di Instagram è pronta.'**
+  String get driveEmpty;
+
+  /// No description provided for @driveImportComplete.
+  ///
+  /// In it, this message translates to:
+  /// **'Esportazione importata da Google Drive.'**
+  String get driveImportComplete;
+
+  /// No description provided for @driveChooseFolder.
+  ///
+  /// In it, this message translates to:
+  /// **'Seleziona una cartella più specifica che contenga una sola esportazione Instagram.'**
+  String get driveChooseFolder;
+
+  /// No description provided for @driveNotConfigured.
+  ///
+  /// In it, this message translates to:
+  /// **'Il collegamento a Google Drive non è ancora configurato per questa versione dell’app.'**
+  String get driveNotConfigured;
+
+  /// No description provided for @driveError.
+  ///
+  /// In it, this message translates to:
+  /// **'Impossibile leggere Google Drive. Controlla la connessione e riprova.'**
+  String get driveError;
+
+  /// No description provided for @driveNoFiles.
+  ///
+  /// In it, this message translates to:
+  /// **'Non sono state trovate liste di follower in questa esportazione. Apri la cartella che contiene followers_*.json oppure scegli il relativo ZIP.'**
+  String get driveNoFiles;
+
+  /// No description provided for @driveMultipleExports.
+  ///
+  /// In it, this message translates to:
+  /// **'Questa cartella contiene più esportazioni. Apri la sottocartella dell’esportazione da importare.'**
+  String get driveMultipleExports;
+
+  /// No description provided for @driveTooLarge.
+  ///
+  /// In it, this message translates to:
+  /// **'L’esportazione supera il limite di 128 MB. Scegli una cartella o uno ZIP con solo follower e seguiti.'**
+  String get driveTooLarge;
+
+  /// No description provided for @drivePermission.
+  ///
+  /// In it, this message translates to:
+  /// **'Accesso a Drive non autorizzato. Verifica i permessi del collegamento e riprova.'**
+  String get drivePermission;
+
+  /// No description provided for @driveNotFound.
+  ///
+  /// In it, this message translates to:
+  /// **'La cartella o il file non è più disponibile. Torna a Il mio Drive e selezionalo di nuovo.'**
+  String get driveNotFound;
+
+  /// No description provided for @driveRateLimited.
+  ///
+  /// In it, this message translates to:
+  /// **'Google Drive ha temporaneamente limitato le richieste. Riprova tra qualche minuto.'**
+  String get driveRateLimited;
+
   /// No description provided for @timelineHelpTitle.
   ///
   /// In it, this message translates to:
@@ -1851,6 +1965,84 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Salta'**
   String get skip;
+
+  /// No description provided for @driveDiscover.
+  ///
+  /// In it, this message translates to:
+  /// **'Esportazioni Meta'**
+  String get driveDiscover;
+
+  /// No description provided for @driveDiscoverDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Le cartelle meta-… nella root di Drive vengono cercate automaticamente e ordinate dalla più recente. Tocca un’esportazione per importarla. Puoi anche sfogliare Drive con il pulsante Home.'**
+  String get driveDiscoverDescription;
+
+  /// No description provided for @driveNoExports.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna esportazione Meta trovata nella root. Riprova quando il trasferimento è completo, oppure sfoglia Drive con il pulsante Home.'**
+  String get driveNoExports;
+
+  /// No description provided for @driveSyncTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Importazione automatica da Drive'**
+  String get driveSyncTitle;
+
+  /// No description provided for @driveSyncDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Controlla Drive all’apertura dell’app e aggiorna solo i follower, mantenendo la cronologia. Usa le esportazioni di un solo profilo Instagram nell’account Drive collegato.'**
+  String get driveSyncDescription;
+
+  /// No description provided for @driveSyncSetup.
+  ///
+  /// In it, this message translates to:
+  /// **'Collega Google Drive e completa una prima importazione di follower e seguiti. Se il salvataggio non riesce, verifica il collegamento a Drive.'**
+  String get driveSyncSetup;
+
+  /// No description provided for @driveSyncBackground.
+  ///
+  /// In it, this message translates to:
+  /// **'Controlla anche ad app chiusa'**
+  String get driveSyncBackground;
+
+  /// No description provided for @driveSyncBackgroundDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Android esegue un controllo breve con una connessione disponibile e batteria sufficiente. La frequenza è indicativa: il sistema può posticiparlo.'**
+  String get driveSyncBackgroundDescription;
+
+  /// No description provided for @driveSyncDaily.
+  ///
+  /// In it, this message translates to:
+  /// **'Ogni giorno'**
+  String get driveSyncDaily;
+
+  /// No description provided for @driveSyncWeekly.
+  ///
+  /// In it, this message translates to:
+  /// **'Ogni settimana'**
+  String get driveSyncWeekly;
+
+  /// No description provided for @driveSyncMonthly.
+  ///
+  /// In it, this message translates to:
+  /// **'Ogni mese'**
+  String get driveSyncMonthly;
+
+  /// No description provided for @driveSyncPending.
+  ///
+  /// In it, this message translates to:
+  /// **'Esportazione in attesa di verifica: i file devono restare invariati tra due controlli prima dell’importazione. Ad app chiusa sono previsti al massimo due ricontrolli ravvicinati.'**
+  String get driveSyncPending;
+
+  /// No description provided for @driveSyncAttention.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri Google Drive nell’app per completare l’importazione o rinnovare il collegamento. I cambi di username richiedono una conferma.'**
+  String get driveSyncAttention;
 }
 
 class _AppLocalizationsDelegate

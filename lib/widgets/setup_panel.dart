@@ -7,12 +7,14 @@ class SetupPanel extends StatelessWidget {
   final VoidCallback onShowGuide;
   final VoidCallback onLoadJson;
   final VoidCallback onLoadArchive;
+  final VoidCallback? onLoadDrive;
 
   const SetupPanel({
     super.key,
     required this.onShowGuide,
     required this.onLoadJson,
     required this.onLoadArchive,
+    this.onLoadDrive,
   });
 
   @override
@@ -261,6 +263,14 @@ class SetupPanel extends StatelessWidget {
                     );
                   },
                 ),
+                if (onLoadDrive != null) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: onLoadDrive,
+                    icon: const Icon(Icons.add_to_drive),
+                    label: Text(context.l10n.driveTitle),
+                  ),
+                ],
               ],
             ),
           ),

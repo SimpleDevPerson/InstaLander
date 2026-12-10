@@ -9,6 +9,74 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get driveTitle => 'Google Drive';
+
+  @override
+  String get driveDescription =>
+      'Connect Google Drive with read-only access and choose your Instagram exports folder. Import ZIP archives or folders containing follower and following JSON files. Refresh this screen to find new recurring exports.';
+
+  @override
+  String get driveConnect => 'Connect Google Drive';
+
+  @override
+  String get driveDisconnect => 'Disconnect Google Drive';
+
+  @override
+  String get driveRefresh => 'Check for new exports';
+
+  @override
+  String get driveRoot => 'My Drive';
+
+  @override
+  String get driveImportFolder => 'Import this export';
+
+  @override
+  String get driveImportModeTitle => 'How would you like to import the export?';
+
+  @override
+  String get driveEmpty =>
+      'No folders, ZIP archives or follower and following lists found here. Refresh when your Instagram export is ready.';
+
+  @override
+  String get driveImportComplete => 'Export imported from Google Drive.';
+
+  @override
+  String get driveChooseFolder =>
+      'Select a more specific folder containing a single Instagram export.';
+
+  @override
+  String get driveNotConfigured =>
+      'Google Drive connection has not been configured for this version of the app yet.';
+
+  @override
+  String get driveError =>
+      'Unable to read Google Drive. Check your connection and try again.';
+
+  @override
+  String get driveNoFiles =>
+      'No follower lists were found in this export. Open the folder containing followers_*.json or select its ZIP archive.';
+
+  @override
+  String get driveMultipleExports =>
+      'This folder contains multiple exports. Open the subfolder for the export you want to import.';
+
+  @override
+  String get driveTooLarge =>
+      'The export exceeds the 128 MB limit. Choose a folder or ZIP containing only followers and following.';
+
+  @override
+  String get drivePermission =>
+      'Drive access is not authorized. Check the connection permissions and try again.';
+
+  @override
+  String get driveNotFound =>
+      'The folder or file is no longer available. Return to My Drive and select it again.';
+
+  @override
+  String get driveRateLimited =>
+      'Google Drive has temporarily limited requests. Try again in a few minutes.';
+
+  @override
   String get timelineHelpTitle => 'How to read the Timeline';
 
   @override
@@ -1007,4 +1075,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get skip => 'Skip';
+
+  @override
+  String get driveDiscover => 'Meta exports';
+
+  @override
+  String get driveDiscoverDescription =>
+      'Folders named meta-… in the Drive root are found automatically, newest first. Tap an export to import it. You can also browse Drive using the Home button.';
+
+  @override
+  String get driveNoExports =>
+      'No Meta exports found in the root. Try again when the transfer is complete, or browse Drive using the Home button.';
+
+  @override
+  String get driveSyncTitle => 'Automatic Drive import';
+
+  @override
+  String get driveSyncDescription =>
+      'Check Drive when opening the app and update followers while keeping your history. Keep exports for a single Instagram profile in the connected Drive account.';
+
+  @override
+  String get driveSyncSetup =>
+      'Connect Google Drive and complete an initial followers and following import. If saving fails, check your Drive connection.';
+
+  @override
+  String get driveSyncBackground => 'Also check when the app is closed';
+
+  @override
+  String get driveSyncBackgroundDescription =>
+      'Android runs a brief check when a connection and sufficient battery are available. Timing is approximate: the system may delay it.';
+
+  @override
+  String get driveSyncDaily => 'Daily';
+
+  @override
+  String get driveSyncWeekly => 'Weekly';
+
+  @override
+  String get driveSyncMonthly => 'Monthly';
+
+  @override
+  String get driveSyncPending =>
+      'Export awaiting verification: files must remain unchanged between two checks before importing. At most two short follow-up checks run when the app is closed.';
+
+  @override
+  String get driveSyncAttention =>
+      'Open Google Drive in the app to complete the import or reconnect. Username changes require confirmation.';
 }

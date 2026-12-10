@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_strings.dart';
@@ -18,9 +19,11 @@ import '../screens/timeline_screen.dart';
 import '../screens/whitelist_screen.dart';
 import '../services/ads_service.dart';
 import '../services/data_service.dart';
+import '../services/drive_auto_import_service.dart';
 import '../services/history_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ad_placement.dart';
+import '../widgets/archive_import_mode_dialog.dart';
 import '../widgets/export_artifact.dart';
 import '../widgets/follower_whitelist_dialog.dart';
 import '../widgets/instagram_export_notice.dart';
@@ -29,6 +32,7 @@ import '../widgets/setup_panel.dart';
 import '../widgets/stats_counter.dart';
 import '../widgets/user_card.dart';
 import '../widgets/username_changes_dialog.dart';
+import 'google_drive_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -37,7 +41,11 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
+  bool _driveChecking = false;
+  static const _driveChannel = MethodChannel(
+    'com.simpledevperson.instalander/drive_sync',
+  );
   int _currentIndex = 0;
   late final PageController _pageController;
   final Random _adRandom = Random();
@@ -58,17 +66,51 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: 0);
+    WidgetsBinding.instance.addObserver(this);
+    _driveChannel.setMethodCallHandler((call) async {
+      if (call.method == 'changed' && mounted) {
+        await context.read<AppProvider>().refreshImportedData();
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<AppProvider>().initialize();
+      unawaited(_initialize());
       unawaited(AdsService.instance.initialize());
     });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _driveChannel.setMethodCallHandler(null);
     _pageController.dispose();
     super.dispose();
+  }
+
+  Future<void> _initialize() async {
+    await context.read<AppProvider>().initialize();
+    if (mounted) await _syncDrive();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_syncDrive());
+  }
+
+  Future<void> _syncDrive() async {
+    if (!DriveAutoImportService.supported || _driveChecking || !mounted) return;
+    final app = context.read<AppProvider>();
+    if (app.isLoading) return;
+    _driveChecking = true;
+    try {
+      await app.refreshImportedData();
+      final result = await DriveAutoImportService.instance.run();
+      if (result.imported > 0) await app.refreshImportedData();
+    } catch (_) {
+      // Automatic failures remain visible in Drive settings; app use continues.
+    } finally {
+      _driveChecking = false;
+    }
   }
 
   Future<void> _navigateToPage(int index) async {
@@ -495,6 +537,11 @@ class _MainScreenState extends State<MainScreen> {
             onShowGuide: () => _openExportGuide(context),
             onLoadJson: () => _pickAndLoadFiles(provider),
             onLoadArchive: () => _pickAndLoadArchive(provider),
+            onLoadDrive: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const GoogleDriveScreen(),
+              ),
+            ),
           ),
           const SizedBox(height: 40),
         ],
@@ -1056,45 +1103,7 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<ArchiveImportMode?> _chooseArchiveImportMode() =>
-      showDialog<ArchiveImportMode>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(context.l10n.archiveImportTitle),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.people_outline),
-                  title: Text(context.l10n.archiveFollowersOnly),
-                  subtitle: Text(context.l10n.archiveFollowersOnlyDescription),
-                  onTap: () => Navigator.of(
-                    context,
-                  ).pop(ArchiveImportMode.followersOnly),
-                ),
-                const SizedBox(height: 12),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.restart_alt),
-                  title: Text(context.l10n.archiveRestart),
-                  subtitle: Text(context.l10n.archiveRestartDescription),
-                  onTap: () =>
-                      Navigator.of(context).pop(ArchiveImportMode.restart),
-                ),
-              ],
-            ),
-          ),
-          scrollable: true,
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(context.l10n.cancel),
-            ),
-          ],
-        ),
-      );
+      showArchiveImportModeDialog(context);
 
   Future<void> _showExportNoticeAfterImport(AppProvider provider) async {
     if (!mounted || provider.errorMessage != null || !provider.hasData) return;

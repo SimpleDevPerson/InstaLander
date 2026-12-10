@@ -43,6 +43,7 @@ typedef ImportFileEntry = ({
   DateTime date,
   String? name,
   String? fingerprint,
+  bool fromGoogleDrive,
 });
 
 Map<String, InstagramUser> _decodeUsers(List users) => {
@@ -63,6 +64,8 @@ class ImportSnapshot {
     required Map<String, InstagramUser> followers,
     required Map<String, InstagramUser> following,
     this.estimatedDate = false,
+    this.fromGoogleDrive = false,
+    this.driveExportId,
     this.followingImported = false,
     List<ImportedExportFile>? files,
     Map<String, String> usernameChanges = const {},
@@ -77,6 +80,8 @@ class ImportSnapshot {
   final bool hasFollowers;
   final bool hasFollowing;
   final bool estimatedDate;
+  final bool fromGoogleDrive;
+  final String? driveExportId;
 
   /// Null for snapshots made before individual files were recorded.
   final List<ImportedExportFile>? files;
@@ -93,6 +98,8 @@ class ImportSnapshot {
     'hasFollowers': hasFollowers,
     'hasFollowing': hasFollowing,
     'estimatedDate': estimatedDate,
+    'fromGoogleDrive': fromGoogleDrive,
+    if (driveExportId != null) 'driveExportId': driveExportId,
     'usernameChanges': usernameChanges,
     if (files != null) 'files': _encodeFiles(files!),
     'followers': followers.values.map((u) => u.toJson()).toList(),
@@ -128,6 +135,8 @@ class ImportSnapshot {
       hasFollowers: json['hasFollowers'] as bool,
       hasFollowing: json['hasFollowing'] as bool,
       estimatedDate: json['estimatedDate'] as bool? ?? false,
+      fromGoogleDrive: json['fromGoogleDrive'] == true,
+      driveExportId: json['driveExportId'] as String?,
       files: rawFiles == null
           ? null
           : [

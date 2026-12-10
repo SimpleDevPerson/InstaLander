@@ -12,11 +12,13 @@ import '../services/ads_service.dart';
 import '../services/reminder_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/debug_notification_dialog.dart';
+import '../widgets/drive_sync_settings.dart';
 import '../widgets/follower_tracking_settings.dart';
 import '../widgets/language_selector.dart';
 import '../widgets/one_ui_brightness_selector.dart';
 import '../widgets/reminder_interval_selector.dart';
 import '../widgets/settings_toggle_tile.dart';
+import 'google_drive_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -392,6 +394,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             },
                           ),
                         ),
+                      ),
+                      const SizedBox(height: 24),
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.add_to_drive),
+                          title: Text(context.l10n.driveTitle),
+                          subtitle: Text(context.l10n.driveConnect),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const GoogleDriveScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                      DriveSyncSettingsCard(
+                        key: ValueKey('drive-sync-$_trackingSettingsRevision'),
+                        isSamsung: themeProvider.isSamsungTheme,
                       ),
                       const SizedBox(height: 24),
                       _buildSectionHeader(

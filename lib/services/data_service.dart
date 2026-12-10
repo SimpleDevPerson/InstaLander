@@ -14,8 +14,12 @@ import '../models/user.dart';
 import '../models/username_change.dart';
 import 'history_service.dart';
 
-Map<String, List<int>> _decodeInstagramArchive(List<int> bytes) {
+Map<String, List<int>> _decodeInstagramArchive(
+  List<int> bytes, {
+  int? maxExpandedBytes,
+}) {
   final files = <String, List<int>>{};
+  var expandedBytes = 0;
   final archive = ZipDecoder().decodeBytes(bytes);
 
   for (final entry in archive) {
@@ -33,6 +37,10 @@ Map<String, List<int>> _decodeInstagramArchive(List<int> bytes) {
       );
     }
 
+    expandedBytes += entry.size;
+    if (maxExpandedBytes != null && expandedBytes > maxExpandedBytes) {
+      throw FormatException(AppStrings.current.driveTooLarge);
+    }
     final content = entry.readBytes();
     if (content == null) {
       throw FormatException(
@@ -49,9 +57,11 @@ Map<String, List<int>> _decodeInstagramArchive(List<int> bytes) {
   return files;
 }
 
-Map<String, List<int>> _decodeLocalizedArchive((List<int>, String) request) {
+Map<String, List<int>> _decodeLocalizedArchive(
+  (List<int>, String, int?) request,
+) {
   AppStrings.useLanguage(request.$2);
-  return _decodeInstagramArchive(request.$1);
+  return _decodeInstagramArchive(request.$1, maxExpandedBytes: request.$3);
 }
 
 /// A complete startup result, prepared off the UI isolate.
@@ -391,10 +401,7 @@ class DataService {
     ResolveUsernameChanges? resolveUsernameChanges,
   }) async {
     final Uint8List bytes = await archiveFile.readAsBytes();
-    final extractedFiles = await compute(_decodeLocalizedArchive, (
-      bytes,
-      AppStrings.current.localeName,
-    ));
+    final extractedFiles = await extractArchiveFiles(bytes);
     if (mode == ArchiveImportMode.followersOnly) {
       extractedFiles.removeWhere((name, _) => !name.startsWith('followers'));
     }
@@ -406,6 +413,15 @@ class DataService {
       resolveUsernameChanges: resolveUsernameChanges,
     );
   }
+
+  static Future<Map<String, List<int>>> extractArchiveFiles(
+    Uint8List bytes, {
+    int? maxExpandedBytes,
+  }) => compute(_decodeLocalizedArchive, (
+    bytes,
+    AppStrings.current.localeName,
+    maxExpandedBytes,
+  ));
 
   // Load whitelist
   static Future<Set<String>> loadWhitelist() async {

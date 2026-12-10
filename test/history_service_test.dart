@@ -125,6 +125,7 @@ void main() {
       final state =
           jsonDecode(await file.readAsString()) as Map<String, dynamic>;
       (state['snapshots'] as List).single.remove('files');
+      (state['snapshots'] as List).single.remove('fromGoogleDrive');
       await file.writeAsString(jsonEncode(state));
 
       await expectLater(
@@ -137,6 +138,13 @@ void main() {
         path: directory.path,
       );
       expect(entries.single.name, isNull);
+      expect(entries.single.fromGoogleDrive, isFalse);
+      expect(
+        (await HistoryService.load(
+          path: directory.path,
+        )).single.fromGoogleDrive,
+        isFalse,
+      );
       await HistoryService.removeImportedFile(
         entries.single,
         path: directory.path,

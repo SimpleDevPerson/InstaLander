@@ -1,0 +1,310 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/import_snapshot.dart';
+import '../models/username_change.dart';
+import 'data_service.dart';
+import 'google_drive_service.dart';
+import 'history_service.dart';
+
+enum DriveSyncInterval { day, week, month }
+
+class DriveSyncSettings {
+  const DriveSyncSettings({
+    this.enabled = false,
+    this.background = false,
+    this.interval = DriveSyncInterval.day,
+    this.email,
+    this.lastCheck = 0,
+    this.status = 'idle',
+  });
+  factory DriveSyncSettings.fromMap(Map data) => DriveSyncSettings(
+    enabled: data['enabled'] == true,
+    background: data['background'] == true,
+    interval: DriveSyncInterval.values.firstWhere(
+      (item) => item.name == data['interval'],
+      orElse: () => DriveSyncInterval.day,
+    ),
+    email: data['email'] as String?,
+    lastCheck: (data['lastCheck'] as num?)?.toInt() ?? 0,
+    status: data['status'] as String? ?? 'idle',
+  );
+  final bool enabled;
+  final bool background;
+  final DriveSyncInterval interval;
+  final String? email;
+  final int lastCheck;
+  final String status;
+}
+
+class DriveSyncResult {
+  const DriveSyncResult({this.imported = 0, this.pending = false});
+  final int imported;
+  final bool pending;
+}
+
+/// No timers: called on foreground resume or by Android's deferrable job.
+class DriveAutoImportService {
+  DriveAutoImportService({
+    GoogleDriveService? drive,
+    MethodChannel? channel,
+    DateTime Function()? now,
+    this.historyPath,
+  }) : _drive = drive ?? GoogleDriveService(interactive: false),
+       _channel =
+           channel ??
+           const MethodChannel('com.simpledevperson.instalander/drive_sync'),
+       _now = now ?? DateTime.now;
+  static final instance = DriveAutoImportService();
+  static bool get supported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static const _cacheKey = 'google_drive_auto_state';
+  final GoogleDriveService _drive;
+  final MethodChannel _channel;
+  final DateTime Function() _now;
+  final String? historyPath;
+
+  Future<DriveSyncSettings> settings() async {
+    try {
+      return DriveSyncSettings.fromMap(
+        await _channel.invokeMapMethod<String, dynamic>('state') ?? {},
+      );
+    } on MissingPluginException {
+      return const DriveSyncSettings();
+    }
+  }
+
+  Future<void> configure({
+    required bool enabled,
+    required bool background,
+    required DriveSyncInterval interval,
+  }) async {
+    await _drive.restore();
+    if (enabled && !_drive.connected) throw const DriveFailure('notConnected');
+    await _channel.invokeMethod<void>('configure', {
+      'enabled': enabled,
+      'background': background,
+      'interval': interval.name,
+      'email': _drive.email,
+    });
+  }
+
+  Future<DriveSyncResult> run({
+    bool background = false,
+    bool force = false,
+  }) async {
+    final state = await settings();
+    if (!state.enabled || (background && !state.background)) {
+      return const DriveSyncResult();
+    }
+    final elapsed = _now().millisecondsSinceEpoch - state.lastCheck;
+    if (!force &&
+        elapsed >= 0 &&
+        elapsed < const Duration(minutes: 15).inMilliseconds) {
+      return const DriveSyncResult();
+    }
+    final token = await _channel.invokeMethod<String>('claim', background);
+    if (token == null) return const DriveSyncResult();
+    Future<bool> valid() async =>
+        await _channel.invokeMethod<bool>('valid', {
+          'token': token,
+          'email': state.email,
+        }) ??
+        false;
+    var status = 'unchanged';
+    var imported = 0;
+    var pending = false;
+    try {
+      await _drive.restore();
+      if (!_drive.connected || _drive.email != state.email || !await valid()) {
+        return const DriveSyncResult();
+      }
+      var history = await HistoryService.load(path: historyPath);
+      // Establish the account and starting data through a manual import first.
+      if (history.isEmpty ||
+          !history.last.hasFollowers ||
+          !history.last.hasFollowing) {
+        status = 'attention';
+        return const DriveSyncResult();
+      }
+      final exports = await _drive.discoverExports();
+      final baseline = history.last;
+      final matching = exports
+          .where((item) => item.id == baseline.driveExportId)
+          .firstOrNull;
+      final cutoff = matching?.metaExportTime ?? baseline.date;
+      final knownIds = history
+          .map((snapshot) => snapshot.driveExportId)
+          .nonNulls
+          .toSet();
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.reload();
+      final cache = jsonDecode(preferences.getString(_cacheKey) ?? '{}') as Map;
+      final entries = cache['email'] == state.email
+          ? Map<String, dynamic>.from(cache['entries'] as Map? ?? {})
+          : <String, dynamic>{};
+      final candidates = exports.reversed
+          .where(
+            (item) =>
+                !knownIds.contains(item.id) &&
+                !item.metaExportTime!.isBefore(cutoff),
+          )
+          .toList();
+      var inspected = 0;
+      for (final item in candidates) {
+        if (!await valid()) break;
+        final previous = entries[item.id] as Map?;
+        // Successfully imported exports use history IDs; unchanged ones use a
+        // separate receipt so identical followers aren't downloaded every day.
+        final plan = await _drive.inspectExport(item);
+        final signature = plan.signature;
+        if (previous?['done'] == true && previous?['signature'] == signature) {
+          continue;
+        }
+        if (++inspected > 4) {
+          pending = true;
+          break;
+        }
+        final observed = previous?['at'] as int?;
+        if (previous?['signature'] != signature ||
+            observed == null ||
+            _now().millisecondsSinceEpoch - observed <
+                const Duration(minutes: 15).inMilliseconds) {
+          if (previous?['signature'] != signature || observed == null) {
+            entries[item.id] = {
+              'signature': signature,
+              'at': _now().millisecondsSinceEpoch,
+            };
+          }
+          pending = true;
+          break; // Maintain chronological order while Meta is still uploading.
+        }
+        final export = await _drive.readExport(
+          item,
+          plan: plan,
+          followersOnly: true,
+        );
+        if (!await valid()) break;
+        final after = await _drive.inspectExport(item);
+        if (after.signature != signature) {
+          entries[item.id] = {
+            'signature': after.signature,
+            'at': _now().millisecondsSinceEpoch,
+          };
+          pending = true;
+          break;
+        }
+        final date = export.date;
+        if (date == null) {
+          status = 'attention';
+          break;
+        }
+        final followers = Map<String, List<int>>.fromEntries(
+          export.files.entries.where(
+            (entry) => entry.key.toLowerCase().startsWith('followers'),
+          ),
+        );
+        final knownHashes = {
+          for (final snapshot in history)
+            for (final file in snapshot.files ?? const <ImportedExportFile>[])
+              if (file.isFollowers) file.fingerprint,
+        };
+        final hashes = followers.values
+            .map((bytes) => sha256.convert(bytes).toString())
+            .toList();
+        if (hashes.isNotEmpty && hashes.every(knownHashes.contains)) {
+          entries[item.id] = {'done': true, 'signature': signature};
+          continue;
+        }
+        // A partly repeated multipart export needs an explicit manual review.
+        if (hashes.any(knownHashes.contains)) {
+          status = 'attention';
+          break;
+        }
+        final users = {
+          for (final bytes in followers.values)
+            ...DataService.parseUsersJson(utf8.decode(bytes)),
+        };
+        if (UsernameChangeCandidate.find(
+          history.last.followers,
+          users,
+        ).isNotEmpty) {
+          status = 'attention';
+          break;
+        }
+        final expected = _historyVersion(history);
+        await HistoryService.importFiles(
+          followers,
+          date: date,
+          fromGoogleDrive: true,
+          driveExportId: item.id,
+          path: historyPath,
+          autoWhitelistOnImport:
+              preferences.getBool('auto_whitelist_on_import') ?? true,
+          canImport: () async =>
+              await valid() &&
+              _historyVersion(await HistoryService.load(path: historyPath)) ==
+                  expected,
+        );
+        imported++;
+        history = await HistoryService.load(path: historyPath);
+        entries.remove(item.id);
+      }
+      if (await valid()) {
+        // Bound bookkeeping; older exports are also excluded by the cutoff.
+        while (entries.length > 1000) {
+          entries.remove(entries.keys.first);
+        }
+        await preferences.setString(
+          _cacheKey,
+          jsonEncode({'email': state.email, 'entries': entries}),
+        );
+      }
+      if (status != 'attention') {
+        status = pending
+            ? 'pending'
+            : imported > 0
+            ? 'imported'
+            : 'unchanged';
+      }
+    } on DriveFailure catch (error) {
+      status = ['noFiles', 'incomplete'].contains(error.code)
+          ? 'pending'
+          : 'attention';
+      pending = status == 'pending';
+    } on PlatformException catch (error) {
+      status = error.code == 'drive_interaction_required'
+          ? 'attention'
+          : 'error';
+    } on DuplicateFollowerFileException {
+      status = 'attention';
+    } on FormatException {
+      status = 'attention';
+    } catch (_) {
+      status = 'error';
+    } finally {
+      try {
+        if (await valid()) await _channel.invokeMethod<void>('record', status);
+      } finally {
+        await _channel.invokeMethod<void>('release');
+      }
+    }
+    return DriveSyncResult(imported: imported, pending: pending);
+  }
+
+  static String _historyVersion(List<ImportSnapshot> history) => jsonEncode([
+    for (final snapshot in history)
+      [
+        snapshot.date.toIso8601String(),
+        snapshot.driveExportId,
+        snapshot.followers.length,
+        snapshot.following.length,
+        for (final file in snapshot.files ?? const <ImportedExportFile>[])
+          file.fingerprint,
+      ],
+  ]);
+}

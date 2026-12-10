@@ -2,7 +2,7 @@
 
 ![InstaLander: Il tuo report, privato. Nessun rischio.](docs/images/instalander-banner.png)
 
-Applicazione Flutter per Android che confronta i file JSON dell'esportazione Instagram e individua i profili seguiti che non ricambiano il follow. Non richiede l'accesso a Instagram e non usa API o servizi backend.
+Applicazione Flutter per Android che confronta i file JSON dell'esportazione Instagram e individua i profili seguiti che non ricambiano il follow. Non richiede l'accesso a Instagram e confronta i dati sul dispositivo. Il collegamento facoltativo a Google Drive utilizza le API Google per leggere le esportazioni.
 
 ## Installazione
 
@@ -24,6 +24,12 @@ Scarica l' APK per il tuo dispositvo dalla [release più recente](https://github
 - Interfaccia in italiano, inglese e spagnolo, con rilevamento della lingua del telefono e selezione manuale nelle impostazioni.
 
 ## Esportazione Instagram
+
+### Importazione da Google Drive
+
+Da **Impostazioni → Google Drive** puoi collegare un account in sola lettura, aprire la cartella delle esportazioni e importare uno ZIP oppure i JSON di una singola esportazione. Le cartelle `meta-…` nella root vengono rilevate automaticamente a ogni apertura della schermata e aggiornamento, mostrando prima le più recenti. Sono supportati JSON nelle sottocartelle e singoli ZIP dentro le cartelle Meta. I file importati sono contrassegnati dal tag **Google Drive** nella Timeline. L’importazione manuale resta disponibile. Dopo la prima importazione puoi abilitare l’aggiornamento automatico all’apertura dell’app e, facoltativamente, anche ad app chiusa ogni giorno, settimana o mese. I controlli pianificati sono brevi e gestiti da Android; si scaricano i dati solo dopo aver verificato la stabilità dei file. L’automazione aggiorna soltanto i follower e conserva la cronologia. Il collegamento richiede la [configurazione OAuth Google Cloud](docs/google-drive-setup.md); l'APK va associato al relativo pacchetto e certificato.
+
+### Esportazione sul dispositivo
 
 In Instagram, apri il Centro gestione account e vai in **Le tue informazioni e autorizzazioni** → **Esporta le tue informazioni**. Crea un'esportazione per il tuo account, scegli **Esporta sul dispositivo** e imposta il formato **JSON**. I nomi delle voci possono variare leggermente in base alla versione di Instagram.
 
