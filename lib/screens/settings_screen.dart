@@ -522,7 +522,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _buildInfoTile(
                         context,
                         context.l10n.version,
-                        '0.9.2',
+                        '0.9.5',
                         Icons.tag,
                         onTap: _onVersionTap,
                       ),
