@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 
 class DebugNotifications : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (AppStateTransfer.isPaused(context)) return
         if (intent.action == ACTION) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
             show(context)
@@ -79,6 +80,7 @@ class DebugNotifications : BroadcastReceiver() {
         }
 
         fun restore(context: Context) {
+            if (AppStateTransfer.isPaused(context)) return
             val next = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("next", 0)
             if (next > 0) arm(context, next.coerceAtLeast(System.currentTimeMillis()))
         }

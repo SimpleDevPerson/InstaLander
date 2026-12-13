@@ -147,7 +147,9 @@ class GoogleDriveService {
 
   Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
-    email = prefs.getString('${_prefix}email');
+    final storedEmail = prefs.getString('${_prefix}email');
+    if (storedEmail != email) _token = null;
+    email = storedEmail;
     folderId = prefs.getString('${_prefix}folder') ?? 'root';
     folderName = prefs.getString('${_prefix}folder_name');
   }

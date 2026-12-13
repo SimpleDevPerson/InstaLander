@@ -13,7 +13,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get driveDescription =>
-      'Collega Google Drive in sola lettura e scegli la cartella delle esportazioni Instagram. Puoi importare ZIP o cartelle con i JSON dei follower e dei seguiti. Aggiorna questa schermata per trovare le nuove esportazioni periodiche.';
+      'Trova e importa le esportazioni salvate da Instagram su Google Drive. Puoi usare cartelle con file JSON oppure archivi ZIP.';
 
   @override
   String get driveConnect => 'Collega Google Drive';
@@ -349,54 +349,44 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noProfilesToReview => 'Non ci sono profili da controllare.';
 
   @override
-  String get onboardingStep1of5 => 'PASSAGGIO 1 DI 5';
+  String get onboardingStep1of4 => 'PASSAGGIO 1 DI 4';
 
   @override
   String get privateReportTitle => 'Il tuo report, privato.';
 
   @override
   String get privateReportDescription =>
-      'InstaLander confronta i tuoi follower con i profili che segui per mostrarti chi non ricambia il follow. Il confronto avviene sul dispositivo: non serve accedere al tuo account Instagram né fornire la password.';
+      'InstaLander confronta follower e seguiti per mostrarti chi non ricambia il follow. Il confronto avviene sul dispositivo, senza accedere a Instagram né chiederti la password. Puoi usare file locali oppure scegliere di collegare Google Drive.';
 
   @override
-  String get onboardingStep2of5 => 'PASSAGGIO 2 DI 5';
+  String get onboardingStep2of4 => 'PASSAGGIO 2 DI 4';
 
   @override
   String get loadReportTitle => 'Carica e consulta il report';
 
   @override
   String get loadReportDescription =>
-      'Carica i JSON di followers e following, oppure lo ZIP che li contiene, e indica la data dell’esportazione. Nel Report trovi i profili che non ti seguono: puoi ordinarli e aprirli su Instagram. Se ti servono i file, trovi una guida nel pulsante “Come esportare le informazioni da Instagram”.';
+      'Importa i file JSON o lo ZIP di Instagram dal dispositivo, senza collegare account. In alternativa, usa Google Drive per ricevere esportazioni periodiche e attiva l’importazione automatica nelle Impostazioni. La guida all’esportazione spiega entrambi i metodi. Nel Report puoi ordinare i profili e aprirli su Instagram.';
 
   @override
-  String get onboardingStep3of5 => 'PASSAGGIO 3 DI 5';
+  String get onboardingStep3of4 => 'PASSAGGIO 3 DI 4';
 
   @override
   String get chooseWhitelistTitle => 'Scegli chi tenere nella whitelist';
 
   @override
   String get chooseWhitelistDescription =>
-      'Vuoi continuare a seguire un profilo anche se non ti segue? Aggiungilo alla whitelist per escluderlo dal Report. Nella scheda Whitelist puoi cercare i profili salvati e rimuoverli quando vuoi.';
+      'Vuoi continuare a seguire qualcuno anche se non ti segue? Aggiungilo alla whitelist per escluderlo dal Report. Le tue scelte vengono mantenute anche quando importi nuovi dati, dal dispositivo o da Google Drive. Puoi rivederle e rimuoverle nella scheda Whitelist.';
 
   @override
-  String get onboardingStep4of5 => 'PASSAGGIO 4 DI 5';
+  String get onboardingStep4of4 => 'PASSAGGIO 4 DI 4';
 
   @override
   String get timelineIntroTitle => 'Segui i cambiamenti nella timeline';
 
   @override
   String get timelineIntroDescription =>
-      'Quando carichi una nuova lista dei follower, l’app conserva quella precedente e le confronta. La Timeline mostra chi non compare più tra i follower nell’intervallo tra le due esportazioni, senza indicare il giorno esatto dell’unfollow.';
-
-  @override
-  String get onboardingStep5of5 => 'PASSAGGIO 5 DI 5';
-
-  @override
-  String get reminderIntroTitle => 'Ricordati di aggiornare i dati';
-
-  @override
-  String get reminderIntroDescription =>
-      'Il report si aggiorna quando importi nuovi file. Nelle Impostazioni puoi attivare un promemoria ogni mese, ogni 3 mesi o ogni 6 mesi per richiedere una nuova esportazione. La notifica è locale e non richiede di mantenere l’app attiva.';
+      'A ogni nuova importazione, manuale o automatica da Google Drive, la Timeline confronta le esportazioni e mostra i follower nuovi e quelli persi. Puoi consultare gli intervalli e i file importati, riconoscendo quelli provenienti da Drive. La data esatta dell’unfollow non è disponibile.';
 
   @override
   String get exportStep1of6 => 'PASSAGGIO 1 DI 6';
@@ -1085,15 +1075,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get skip => 'Salta';
 
   @override
-  String get driveDiscover => 'Esportazioni Meta';
+  String get driveDiscover => 'Le tue esportazioni';
 
   @override
   String get driveDiscoverDescription =>
-      'Le cartelle meta-… nella root di Drive vengono cercate automaticamente e ordinate dalla più recente. Tocca un’esportazione per importarla. Puoi anche sfogliare Drive con il pulsante Home.';
+      'Le esportazioni salvate da Instagram sono ordinate dalla più recente. Tocca una scheda per importarla.';
 
   @override
   String get driveNoExports =>
-      'Nessuna esportazione Meta trovata nella root. Riprova quando il trasferimento è completo, oppure sfoglia Drive con il pulsante Home.';
+      'Il trasferimento da Instagram potrebbe essere ancora in corso. Controlla più tardi oppure cerca i file in Drive.';
 
   @override
   String get driveSyncTitle => 'Importazione automatica da Drive';
@@ -1129,4 +1119,171 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get driveSyncAttention =>
       'Apri Google Drive nell’app per completare l’importazione o rinnovare il collegamento. I cambi di username richiedono una conferma.';
+
+  @override
+  String get driveSettingsDescription => 'Account, esportazioni e importazione';
+
+  @override
+  String get driveIntroTitle => 'Le tue esportazioni, a portata di mano';
+
+  @override
+  String get driveReadOnly => 'Solo lettura';
+
+  @override
+  String get driveConnectedAccount => 'Account collegato';
+
+  @override
+  String get driveAccountOptions => 'Opzioni account';
+
+  @override
+  String get driveExports => 'Esportazioni';
+
+  @override
+  String get driveBrowse => 'Sfoglia Drive';
+
+  @override
+  String get driveBrowseDescription =>
+      'Apri una cartella per esplorarla o seleziona uno ZIP. Per i file JSON, importa la cartella dell’esportazione per includere tutte le parti.';
+
+  @override
+  String get driveLatest => 'Più recente';
+
+  @override
+  String get driveFolder => 'Cartella';
+
+  @override
+  String get driveZip => 'Archivio ZIP';
+
+  @override
+  String driveExportDate(String date) {
+    return 'Esportazione del $date';
+  }
+
+  @override
+  String get driveConnecting => 'Collegamento a Google Drive…';
+
+  @override
+  String get driveLoading => 'Ricerca dei file in corso…';
+
+  @override
+  String get driveImporting => 'Importazione in corso…';
+
+  @override
+  String get driveErrorTitle => 'Qualcosa non ha funzionato';
+
+  @override
+  String get driveNoExportsTitle => 'Nessuna esportazione disponibile';
+
+  @override
+  String get driveEmptyTitle => 'Nessun file da importare';
+
+  @override
+  String get replayOnboarding => 'Rivedi onboarding';
+
+  @override
+  String get replayOnboardingDescription =>
+      'Mostra nuovamente la presentazione dell’app';
+
+  @override
+  String get replayExportGuide => 'Rivedi guida all’esportazione';
+
+  @override
+  String get replayExportGuideDescription =>
+      'Ripercorri i passaggi per esportare i dati da Instagram';
+
+  @override
+  String get backToSettings => 'Torna alle impostazioni';
+
+  @override
+  String get stateExport => 'Esporta stato dell’app';
+
+  @override
+  String get stateExportDescription =>
+      'Salva dati, preferenze e dati di debug in un archivio ZIP';
+
+  @override
+  String get stateImport => 'Importa stato dell’app';
+
+  @override
+  String get stateImportDescription =>
+      'Ripristina dati, preferenze e dati di debug da un archivio ZIP';
+
+  @override
+  String get stateImportTitle => 'Ripristinare lo stato dell’app?';
+
+  @override
+  String get stateImportConfirmation =>
+      'Lo stato attuale dell’app verrà sostituito con quello del file selezionato. Google Drive potrebbe richiedere un nuovo collegamento.';
+
+  @override
+  String get stateRestore => 'Ripristina';
+
+  @override
+  String get stateRestoring => 'Ripristino dello stato in corso…';
+
+  @override
+  String get stateExported => 'Stato dell’app esportato.';
+
+  @override
+  String get stateImported => 'Stato dell’app ripristinato.';
+
+  @override
+  String get stateInvalid =>
+      'Il file non è un archivio di stato InstaLander valido o compatibile.';
+
+  @override
+  String get stateTooLarge => 'L’archivio di stato supera il limite di 128 MB.';
+
+  @override
+  String get stateTransferError =>
+      'Operazione non riuscita. Riprova; se il ripristino è stato interrotto, riapri l’app per recuperare lo stato precedente.';
+
+  @override
+  String get exportMethodTitle => 'Come vuoi esportare i dati?';
+
+  @override
+  String get exportMethodDescription =>
+      'Scegli dove salvare le informazioni di Instagram. Ti guideremo nei passaggi del metodo scelto.';
+
+  @override
+  String get exportDriveDescription =>
+      'Imposta esportazioni automatiche giornaliere, settimanali o mensili su Google Drive. Collega il tuo account Google a InstaLander per importarle.';
+
+  @override
+  String get exportLocalTitle => 'Locale';
+
+  @override
+  String get exportLocalDescription =>
+      'Non richiede di collegare alcun account a InstaLander. Scarica l’esportazione da Instagram sul dispositivo e importa i file manualmente.';
+
+  @override
+  String get exportChangeMethod => 'Cambia metodo';
+
+  @override
+  String get driveGuideDestinationTitle => 'Scegli Google Drive e la frequenza';
+
+  @override
+  String get driveGuideDestinationDescription =>
+      'Seleziona «Esporta su un servizio esterno», scegli Google Drive e imposta una frequenza giornaliera, settimanale o mensile. Se richiesto, scegli anche la durata delle esportazioni. Collega l’account Google su cui vuoi ricevere i file.';
+
+  @override
+  String get driveGuideDataTitle => 'Includi solo follower e seguiti';
+
+  @override
+  String get driveGuideDataDescription =>
+      'Nella schermata di conferma apri «Personalizza informazioni». Deseleziona tutto e mantieni solo follower e seguiti. Imposta l’intervallo di date su «Sempre» e il formato su JSON, così InstaLander può leggere gli elenchi completi.';
+
+  @override
+  String get driveGuideStartTitle => 'Avvia l’esportazione su Drive';
+
+  @override
+  String get driveGuideStartDescription =>
+      'Controlla account, destinazione e frequenza, poi avvia l’esportazione. Se Instagram lo richiede, conferma con la password. Attendi che Meta completi il trasferimento: i file potrebbero non essere subito disponibili su Google Drive.';
+
+  @override
+  String get driveGuideImportTitle => 'Collega Drive a InstaLander';
+
+  @override
+  String get driveGuideImportDescription =>
+      'Torna in InstaLander e apri Impostazioni → Google Drive. Collega lo stesso account Google e importa l’esportazione disponibile. Puoi poi attivare l’importazione automatica e scegliere la frequenza dei controlli, anche ad app chiusa. Questa impostazione è separata dalla frequenza di esportazione scelta su Instagram.';
 }

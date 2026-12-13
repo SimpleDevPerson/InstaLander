@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 // ignore: implementation_imports
 import 'package:google_mobile_ads/src/ad_instance_manager.dart';
+import 'package:instalander/l10n/app_strings.dart';
 import 'package:instalander/main.dart';
+import 'package:instalander/models/debug_app_state.dart';
 import 'package:instalander/models/user.dart';
 import 'package:instalander/providers/app_provider.dart';
 import 'package:instalander/providers/theme_provider.dart';
@@ -16,6 +18,7 @@ import 'package:instalander/screens/onboarding_screen.dart';
 import 'package:instalander/screens/settings_screen.dart';
 import 'package:instalander/screens/whitelist_screen.dart';
 import 'package:instalander/services/ads_service.dart';
+import 'package:instalander/services/app_state_service.dart';
 import 'package:instalander/theme/app_theme.dart';
 import 'package:instalander/widgets/export_artifact.dart';
 import 'package:instalander/widgets/native_ad_card.dart';
@@ -86,18 +89,18 @@ void main() {
     themeProvider.dispose();
   });
 
-  test('All four app icon choices persist, including legacy indices', () async {
+  test('Smiley icons persist and legacy Instander indices migrate', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     for (final style in AppIconStyle.values) {
       SharedPreferences.setMockInitialValues({'app_icon_style': style.index});
       final themeProvider = ThemeProvider();
       await Future<void>.delayed(Duration.zero);
-      expect(themeProvider.appIconStyle, style);
+      expect(themeProvider.appIconStyle, style.availableStyle);
       await themeProvider.setAppIconStyle(style);
       final restoredProvider = ThemeProvider();
       await Future<void>.delayed(Duration.zero);
-      expect(restoredProvider.appIconStyle, style);
+      expect(restoredProvider.appIconStyle, style.availableStyle);
       themeProvider.dispose();
       restoredProvider.dispose();
     }
@@ -118,7 +121,7 @@ void main() {
     for (final style in AppIconStyle.values) {
       await themeProvider.setAppIconStyle(style);
       expect(calls.last.method, 'setAppIcon');
-      expect(calls.last.arguments, style.name);
+      expect(calls.last.arguments, style.availableStyle.name);
     }
     themeProvider.dispose();
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
@@ -173,12 +176,8 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Avanti').hitTestable());
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Ricordati di aggiornare i dati').hitTestable(),
-      findsOneWidget,
-    );
+    expect(find.text('4/4'), findsOneWidget);
+    expect(find.text('Ricordati di aggiornare i dati'), findsNothing);
 
     await tester.tap(find.text("Procedi nell'app").hitTestable());
     await tester.pumpAndSettle();
@@ -275,6 +274,14 @@ void main() {
     await tester.ensureVisible(guideButton);
     await tester.tap(guideButton);
     await tester.pumpAndSettle();
+    expect(find.text('Come vuoi esportare i dati?'), findsOneWidget);
+    expect(find.text('Apri il Centro gestione account'), findsNothing);
+    final local = find.byKey(const ValueKey('export-method-title-local'));
+    await tester.scrollUntilVisible(local, 200);
+    await tester.ensureVisible(local);
+    await tester.pumpAndSettle();
+    await tester.tap(local);
+    await tester.pumpAndSettle();
     expect(
       find.text('Apri il Centro gestione account').hitTestable(),
       findsOneWidget,
@@ -329,6 +336,12 @@ void main() {
       await tester.ensureVisible(guide);
       await tester.tap(guide);
       await tester.pumpAndSettle();
+      final local = find.byKey(const ValueKey('export-method-title-local'));
+      await tester.scrollUntilVisible(local, 200);
+      await tester.ensureVisible(local);
+      await tester.pumpAndSettle();
+      await tester.tap(local);
+      await tester.pumpAndSettle();
       for (var page = 0; page < step; page++) {
         await tester.tap(find.text('Avanti').hitTestable());
         await tester.pumpAndSettle();
@@ -361,7 +374,7 @@ void main() {
     await provider.clearAllData();
     await tester.pumpAndSettle();
     expect(find.byType(OnboardingScreen), findsOneWidget);
-    for (var step = 0; step < 4; step++) {
+    for (var step = 0; step < 3; step++) {
       await tester.tap(find.text('Avanti').hitTestable());
       await tester.pumpAndSettle();
     }
@@ -380,6 +393,125 @@ void main() {
     );
   });
 
+  testWidgets(
+    'Debug replays both guides and returns to settings without resetting preferences',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'onboarding_completed_v2': true});
+      final app = _TestAppProvider(
+        hasData: true,
+        hasFollowersFile: true,
+        hasFollowingFile: true,
+      );
+      await app.enableDebugTools();
+      await tester.pumpWidget(_mainScreen(app, home: const SettingsScreen()));
+      await tester.pumpAndSettle();
+      final preferences = await SharedPreferences.getInstance();
+      final before = {
+        for (final key in preferences.getKeys()) key: preferences.get(key),
+      };
+
+      for (final (label, mode, count) in [
+        ('Rivedi onboarding', OnboardingMode.app, 4),
+        ('Rivedi guida all’esportazione', OnboardingMode.instagramExport, 6),
+      ]) {
+        final action = find.text(label);
+        await tester.scrollUntilVisible(action, 300);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<OnboardingScreen>(find.byType(OnboardingScreen)).mode,
+          mode,
+        );
+        if (mode == OnboardingMode.instagramExport) {
+          expect(find.text('Come vuoi esportare i dati?'), findsOneWidget);
+          final local = find.byKey(const ValueKey('export-method-title-local'));
+          await tester.scrollUntilVisible(local, 200);
+          await tester.ensureVisible(local);
+          await tester.pumpAndSettle();
+          await tester.tap(local);
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('1/$count'), findsOneWidget);
+        for (var step = 1; step < count; step++) {
+          await tester.tap(find.text('Avanti').hitTestable());
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.text('Torna alle impostazioni'));
+        await tester.pumpAndSettle();
+        expect(find.byType(OnboardingScreen), findsNothing);
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        expect({
+          for (final key in preferences.getKeys()) key: preferences.get(key),
+        }, before);
+        expect(app.hasData, isTrue);
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Debug state actions support export cancellation and confirmed import',
+    (tester) async {
+      const iconChannel = MethodChannel(
+        'com.simpledevperson.instalander/app_icon',
+      );
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(iconChannel, (_) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(iconChannel, null));
+      final service = _FakeAppStateService();
+      final app = _TestAppProvider(
+        hasData: true,
+        hasFollowersFile: true,
+        hasFollowingFile: true,
+      );
+      await app.enableDebugTools();
+      await tester.pumpWidget(
+        _mainScreen(app, home: SettingsScreen(stateService: service)),
+      );
+      await tester.pumpAndSettle();
+      final export = find.text(AppStrings.current.stateExport);
+      await tester.scrollUntilVisible(export, 300);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(export);
+      await tester.pumpAndSettle();
+      await tester.tap(export);
+      await tester.pumpAndSettle();
+      expect(service.exports, 1);
+      expect(find.text(AppStrings.current.stateExported), findsNothing);
+
+      final import = find.text(AppStrings.current.stateImport);
+      await tester.ensureVisible(import);
+      await tester.pumpAndSettle();
+      service.cancelPick = true;
+      await tester.tap(import);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(service.restores, 0);
+
+      service.cancelPick = false;
+      await tester.tap(import);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.textContaining('test-state.zip'), findsOneWidget);
+      await tester.tap(find.text(AppStrings.current.cancel));
+      await tester.pumpAndSettle();
+      expect(service.restores, 0);
+      expect(app.currentSort, SortOption.dateDesc);
+
+      await tester.tap(import);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text(AppStrings.current.stateRestore));
+      await tester.pumpAndSettle();
+      expect(service.restores, 1);
+      expect(app.currentSort, SortOption.alphaAsc);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text(AppStrings.current.stateImported), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('A single JSON file asks for the missing file', (tester) async {
     await tester.pumpWidget(
       _mainScreen(_TestAppProvider(hasFollowersFile: true)),
@@ -392,6 +524,40 @@ void main() {
     expect(find.byType(FilledButton), findsOneWidget);
     expect(find.byType(StatsCounter), findsNothing);
   });
+
+  testWidgets(
+    'Replayed onboarding completion fits on a narrow phone with large text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: OnboardingScreen(
+            completionLabel: 'Torna alle impostazioni',
+            onComplete: () async {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (var step = 0; step < 3; step++) {
+        await tester.tap(find.byType(FilledButton));
+        await tester.pumpAndSettle();
+      }
+      expect(
+        find.text('Torna alle impostazioni').hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Back from a secondary tab returns to the report', (
     tester,
@@ -432,6 +598,69 @@ void main() {
     await tester.pump();
     expect(find.text('InstaLander').hitTestable(), findsOneWidget);
     expect(find.text('Whitelist').hitTestable(), findsNothing);
+  });
+
+  testWidgets('Distant navbar selections pop in and rapid selections recover', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_mainScreen(_TestAppProvider()));
+    await tester.pumpAndSettle();
+    final pop = find.byKey(const ValueKey('page-pop-in'));
+    double scale() => tester.widget<ScaleTransition>(pop).scale.value;
+    final pageViewState = tester.state(find.byType(PageView));
+
+    await tester.tap(find.byIcon(Icons.settings_outlined).hitTestable());
+    await tester.pump();
+    expect(scale(), closeTo(0.95, 0.001));
+    expect(find.text('Whitelist').hitTestable(), findsNothing);
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(scale(), allOf(greaterThan(0.95), lessThan(1)));
+
+    await tester.tap(find.byIcon(Icons.analytics_outlined).hitTestable());
+    await tester.pump();
+    expect(scale(), closeTo(0.95, 0.001));
+    await tester.pumpAndSettle();
+    expect(scale(), 1);
+    expect(tester.state(find.byType(PageView)), same(pageViewState));
+    expect(find.text('InstaLander').hitTestable(), findsOneWidget);
+
+    // Adjacent navigation retains the horizontal slide, without scaling.
+    await tester.tap(find.byIcon(Icons.timeline_outlined).hitTestable());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(scale(), 1);
+    final controller = tester
+        .widget<PageView>(find.byType(PageView))
+        .controller!;
+    expect(controller.page, allOf(greaterThan(0), lessThan(1)));
+    await tester.pumpAndSettle();
+    expect(controller.page, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Navbar respects the reduced animation setting', (tester) async {
+    await tester.pumpWidget(
+      _mainScreen(
+        _TestAppProvider(),
+        home: const MediaQuery(
+          data: MediaQueryData(disableAnimations: true, size: Size(800, 600)),
+          child: MainScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.settings_outlined).hitTestable());
+    await tester.pump();
+    expect(
+      tester
+          .widget<ScaleTransition>(find.byKey(const ValueKey('page-pop-in')))
+          .scale
+          .value,
+      1,
+    );
+    expect(tester.widget<PageView>(find.byType(PageView)).controller!.page, 3);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Theme changes preserve the selected page and navbar index', (
@@ -517,7 +746,7 @@ void main() {
           (widget.decoration! as BoxDecoration).boxShadow?.length == 2,
     );
     expect(samsungNavbar, findsOneWidget);
-    expect(tester.getSize(samsungNavbar).width, 288);
+    expect(tester.getSize(samsungNavbar).width, 312);
     expect(find.byType(BackdropFilter), findsOneWidget);
 
     await themeProvider.setBrightnessMode(AppBrightnessMode.system);
@@ -1423,7 +1652,7 @@ void main() {
     expect(find.text('Dettagli del profilo'), findsNothing);
   });
 
-  testWidgets('Settings show all four app icon previews', (tester) async {
+  testWidgets('Settings show only the two Smiley app icons', (tester) async {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -1433,7 +1662,7 @@ void main() {
         child: const MaterialApp(home: SettingsScreen()),
       ),
     );
-    await tester.scrollUntilVisible(find.text('Instander chiara'), 150);
+    await tester.scrollUntilVisible(find.text('Smiley face scura'), 150);
     await tester.pumpAndSettle();
 
     final settingsScaffold = tester.widget<Scaffold>(
@@ -1453,11 +1682,12 @@ void main() {
     expect(settingsTitle.style?.fontWeight, FontWeight.w700);
     expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
 
-    expect(find.text('Instander scura'), findsOneWidget);
+    expect(find.text('Instander chiara'), findsNothing);
+    expect(find.text('Instander scura'), findsNothing);
     expect(find.text('Smiley face chiara'), findsOneWidget);
     expect(find.text('Smiley face scura'), findsOneWidget);
-    expect(find.text('Un volto familiare.'), findsOneWidget);
-    expect(find.text('Black is the new black'), findsOneWidget);
+    expect(find.text('Un volto familiare.'), findsNothing);
+    expect(find.text('Black is the new black'), findsNothing);
     final previewAssets = tester
         .widgetList<Image>(find.byType(Image))
         .map((image) => image.image)
@@ -1467,8 +1697,6 @@ void main() {
     expect(
       previewAssets,
       containsAll({
-        'assets/images/app_icon_original.png',
-        'assets/images/app_icon_dark.jpg',
         'assets/images/app_icon_white.jpg',
         'assets/images/app_icon_glow_dark.jpg',
       }),
@@ -1476,13 +1704,13 @@ void main() {
     final previewClips = tester
         .widgetList<ClipRRect>(find.byType(ClipRRect))
         .toList();
-    expect(previewClips, hasLength(4));
+    expect(previewClips, hasLength(2));
     expect(
       previewClips.map((clip) => clip.borderRadius),
       everyElement(BorderRadius.circular(14)),
     );
     final previewImages = tester.widgetList<Image>(find.byType(Image)).toList();
-    expect(previewImages, hasLength(4));
+    expect(previewImages, hasLength(2));
     expect(previewImages.map((image) => image.width), everyElement(53));
     expect(previewImages.map((image) => image.height), everyElement(53));
     final previewContainers = tester
@@ -1493,7 +1721,7 @@ void main() {
               container.constraints?.maxHeight == 56,
         )
         .toList();
-    expect(previewContainers, hasLength(4));
+    expect(previewContainers, hasLength(2));
     expect(
       previewContainers.map(
         (container) => (container.decoration! as BoxDecoration).border,
@@ -1763,6 +1991,41 @@ Widget _mainScreen(
     ],
     child: MaterialApp(home: home),
   );
+}
+
+class _FakeAppStateService extends AppStateService {
+  int exports = 0;
+  int restores = 0;
+  bool cancelPick = false;
+  bool saveResult = false;
+  final backup = AppStateArchive.validate({
+    'format': 'instalander.app-state',
+    'version': 1,
+    'createdAt': DateTime(2026, 1, 1).toIso8601String(),
+    'preferences': <String, dynamic>{},
+    'native': <String, dynamic>{},
+    'files': <String, dynamic>{},
+    'modifiedAt': <String, dynamic>{},
+    'debug': const DebugAppState(sort: SortOption.alphaAsc).toJson(),
+  }, {});
+  @override
+  Future<Uint8List> exportState(DebugAppState debug) async {
+    exports++;
+    return Uint8List(1);
+  }
+
+  @override
+  Future<bool> saveExport(Uint8List bytes) async => saveResult;
+  @override
+  Future<({String name, AppStateSnapshot state})?> pickImport() async =>
+      cancelPick ? null : (name: 'test-state.zip', state: backup);
+  @override
+  Future<void> restoreState(
+    AppStateSnapshot state,
+    DebugAppState currentDebug,
+  ) async {
+    restores++;
+  }
 }
 
 class _CountingUserList extends ListBase<InstagramUser> {

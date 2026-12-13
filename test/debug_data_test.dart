@@ -212,6 +212,7 @@ void main() {
       'Popola report',
     ]) {
       await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
       final actionCard = find.ancestor(
         of: find.text(label),
         matching: find.byType(Card),

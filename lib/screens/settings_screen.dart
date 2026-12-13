@@ -9,6 +9,8 @@ import '../l10n/app_strings.dart';
 import '../providers/app_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/ads_service.dart';
+import '../services/app_state_service.dart';
+import '../services/google_drive_service.dart';
 import '../services/reminder_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/debug_notification_dialog.dart';
@@ -19,9 +21,11 @@ import '../widgets/one_ui_brightness_selector.dart';
 import '../widgets/reminder_interval_selector.dart';
 import '../widgets/settings_toggle_tile.dart';
 import 'google_drive_screen.dart';
+import 'onboarding_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.stateService});
+  final AppStateService? stateService;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -29,6 +33,9 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   int _versionTapCount = 0;
+  bool _stateTransferBusy = false;
+  AppStateService get _stateService =>
+      widget.stateService ?? AppStateService.instance;
   int _trackingSettingsRevision = 0;
   bool _unlockingDebug = false;
   ValueNotifier<String>? _developerNotice;
@@ -290,22 +297,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               context.l10n.glowDarkIconDescription,
                               'assets/images/app_icon_glow_dark.jpg',
                             ),
-                            _buildAppIconOption(
-                              context,
-                              themeProvider,
-                              AppIconStyle.original,
-                              context.l10n.lightIcon,
-                              context.l10n.lightIconDescription,
-                              'assets/images/app_icon_original.png',
-                            ),
-                            _buildAppIconOption(
-                              context,
-                              themeProvider,
-                              AppIconStyle.dark,
-                              context.l10n.darkIconTitle,
-                              context.l10n.darkIconDescription,
-                              'assets/images/app_icon_dark.jpg',
-                            ),
                           ],
                         ),
                       ),
@@ -397,10 +388,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 24),
                       Card(
+                        key: const ValueKey('drive-settings-card'),
+                        margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
-                          leading: const Icon(Icons.add_to_drive),
+                          leading: Icon(
+                            Icons.add_to_drive,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                           title: Text(context.l10n.driveTitle),
-                          subtitle: Text(context.l10n.driveConnect),
+                          subtitle: Text(context.l10n.driveSettingsDescription),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
@@ -522,7 +518,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _buildInfoTile(
                         context,
                         context.l10n.version,
-                        '0.9.5',
+                        '0.9.6',
                         Icons.tag,
                         onTap: _onVersionTap,
                       ),
@@ -684,6 +680,119 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  String _stateError(Object error) => error is AppStateException
+      ? error.code == 'tooLarge'
+            ? context.l10n.stateTooLarge
+            : error.code == 'invalid'
+            ? context.l10n.stateInvalid
+            : context.l10n.stateTransferError
+      : context.l10n.stateTransferError;
+
+  void _stateMessage(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _exportState() async {
+    if (_stateTransferBusy) return;
+    setState(() => _stateTransferBusy = true);
+    try {
+      final bytes = await _stateService.exportState(
+        context.read<AppProvider>().captureDebugState(),
+      );
+      if (!mounted) return;
+      final saved = await _stateService.saveExport(bytes);
+      if (saved && mounted) _stateMessage(context.l10n.stateExported);
+    } catch (error) {
+      if (mounted) _stateMessage(_stateError(error));
+    } finally {
+      if (mounted) setState(() => _stateTransferBusy = false);
+    }
+  }
+
+  Future<void> _importState() async {
+    if (_stateTransferBusy) return;
+    setState(() => _stateTransferBusy = true);
+    try {
+      final picked = await _stateService.pickImport();
+      if (picked == null || !mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.l10n.stateImportTitle),
+          content: SingleChildScrollView(
+            child: Text(
+              '${picked.name}\n\n${context.l10n.stateImportConfirmation}',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.l10n.stateRestore),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      final app = context.read<AppProvider>();
+      final theme = context.read<ThemeProvider>();
+      final progressNavigator = Navigator.of(context);
+      unawaited(
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (dialogContext) {
+            return PopScope(
+              canPop: false,
+              child: AlertDialog(
+                content: Row(
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(width: 20),
+                    Expanded(child: Text(dialogContext.l10n.stateRestoring)),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      try {
+        await _stateService.restoreState(picked.state, app.captureDebugState());
+        await app.reloadAfterStateRestore(picked.state.debug);
+        await theme.reloadPreferences();
+        await GoogleDriveService.instance.restore();
+        await AdsService.instance.initialize();
+      } finally {
+        if (progressNavigator.mounted) progressNavigator.pop();
+      }
+      if (mounted) {
+        setState(() => _trackingSettingsRevision++);
+        _stateMessage(context.l10n.stateImported);
+      }
+    } catch (error) {
+      if (mounted) _stateMessage(_stateError(error));
+    } finally {
+      if (mounted) setState(() => _stateTransferBusy = false);
+    }
+  }
+
+  Future<void> _replayGuide(OnboardingMode mode) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (guideContext) => OnboardingScreen(
+            mode: mode,
+            completionLabel: context.l10n.backToSettings,
+            onComplete: () async {
+              if (guideContext.mounted) Navigator.of(guideContext).pop();
+            },
+          ),
+        ),
+      );
+
   Widget _buildDebugSection(BuildContext context) {
     final app = context.read<AppProvider>();
     void populate(VoidCallback action, String section) {
@@ -708,6 +817,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
           kDebugMode ? 'Debug' : (kProfileMode ? 'Profile' : 'Release'),
           kDebugMode ? Icons.bug_report_outlined : Icons.verified_outlined,
         ),
+        _buildActionTile(
+          context,
+          context.l10n.replayOnboarding,
+          context.l10n.replayOnboardingDescription,
+          Icons.auto_awesome_outlined,
+          () => _replayGuide(OnboardingMode.app),
+        ),
+        _buildActionTile(
+          context,
+          context.l10n.replayExportGuide,
+          context.l10n.replayExportGuideDescription,
+          Icons.help_outline_rounded,
+          () => _replayGuide(OnboardingMode.instagramExport),
+        ),
+        const SizedBox(height: 12),
+        _buildActionTile(
+          context,
+          context.l10n.stateExport,
+          context.l10n.stateExportDescription,
+          Icons.save_alt_outlined,
+          _stateTransferBusy ? null : _exportState,
+        ),
+        _buildActionTile(
+          context,
+          context.l10n.stateImport,
+          context.l10n.stateImportDescription,
+          Icons.restore_page_outlined,
+          _stateTransferBusy ? null : _importState,
+        ),
+        if (_stateTransferBusy) const LinearProgressIndicator(),
+        const SizedBox(height: 12),
         Text(context.l10n.debugDataDescription),
         const SizedBox(height: 12),
         if (AdsService.isAvailable)
@@ -1059,12 +1199,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     String title,
     String subtitle,
     IconData icon,
-    VoidCallback onTap, {
+    VoidCallback? onTap, {
     bool showChevron = true,
   }) {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
+        enabled: onTap != null,
         leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
         title: Text(
           title,

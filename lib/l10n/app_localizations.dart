@@ -109,7 +109,7 @@ abstract class AppLocalizations {
   /// No description provided for @driveDescription.
   ///
   /// In it, this message translates to:
-  /// **'Collega Google Drive in sola lettura e scegli la cartella delle esportazioni Instagram. Puoi importare ZIP o cartelle con i JSON dei follower e dei seguiti. Aggiorna questa schermata per trovare le nuove esportazioni periodiche.'**
+  /// **'Trova e importa le esportazioni salvate da Instagram su Google Drive. Puoi usare cartelle con file JSON oppure archivi ZIP.'**
   String get driveDescription;
 
   /// No description provided for @driveConnect.
@@ -670,11 +670,11 @@ abstract class AppLocalizations {
   /// **'Non ci sono profili da controllare.'**
   String get noProfilesToReview;
 
-  /// No description provided for @onboardingStep1of5.
+  /// No description provided for @onboardingStep1of4.
   ///
   /// In it, this message translates to:
-  /// **'PASSAGGIO 1 DI 5'**
-  String get onboardingStep1of5;
+  /// **'PASSAGGIO 1 DI 4'**
+  String get onboardingStep1of4;
 
   /// No description provided for @privateReportTitle.
   ///
@@ -685,14 +685,14 @@ abstract class AppLocalizations {
   /// No description provided for @privateReportDescription.
   ///
   /// In it, this message translates to:
-  /// **'InstaLander confronta i tuoi follower con i profili che segui per mostrarti chi non ricambia il follow. Il confronto avviene sul dispositivo: non serve accedere al tuo account Instagram né fornire la password.'**
+  /// **'InstaLander confronta follower e seguiti per mostrarti chi non ricambia il follow. Il confronto avviene sul dispositivo, senza accedere a Instagram né chiederti la password. Puoi usare file locali oppure scegliere di collegare Google Drive.'**
   String get privateReportDescription;
 
-  /// No description provided for @onboardingStep2of5.
+  /// No description provided for @onboardingStep2of4.
   ///
   /// In it, this message translates to:
-  /// **'PASSAGGIO 2 DI 5'**
-  String get onboardingStep2of5;
+  /// **'PASSAGGIO 2 DI 4'**
+  String get onboardingStep2of4;
 
   /// No description provided for @loadReportTitle.
   ///
@@ -703,14 +703,14 @@ abstract class AppLocalizations {
   /// No description provided for @loadReportDescription.
   ///
   /// In it, this message translates to:
-  /// **'Carica i JSON di followers e following, oppure lo ZIP che li contiene, e indica la data dell’esportazione. Nel Report trovi i profili che non ti seguono: puoi ordinarli e aprirli su Instagram. Se ti servono i file, trovi una guida nel pulsante “Come esportare le informazioni da Instagram”.'**
+  /// **'Importa i file JSON o lo ZIP di Instagram dal dispositivo, senza collegare account. In alternativa, usa Google Drive per ricevere esportazioni periodiche e attiva l’importazione automatica nelle Impostazioni. La guida all’esportazione spiega entrambi i metodi. Nel Report puoi ordinare i profili e aprirli su Instagram.'**
   String get loadReportDescription;
 
-  /// No description provided for @onboardingStep3of5.
+  /// No description provided for @onboardingStep3of4.
   ///
   /// In it, this message translates to:
-  /// **'PASSAGGIO 3 DI 5'**
-  String get onboardingStep3of5;
+  /// **'PASSAGGIO 3 DI 4'**
+  String get onboardingStep3of4;
 
   /// No description provided for @chooseWhitelistTitle.
   ///
@@ -721,14 +721,14 @@ abstract class AppLocalizations {
   /// No description provided for @chooseWhitelistDescription.
   ///
   /// In it, this message translates to:
-  /// **'Vuoi continuare a seguire un profilo anche se non ti segue? Aggiungilo alla whitelist per escluderlo dal Report. Nella scheda Whitelist puoi cercare i profili salvati e rimuoverli quando vuoi.'**
+  /// **'Vuoi continuare a seguire qualcuno anche se non ti segue? Aggiungilo alla whitelist per escluderlo dal Report. Le tue scelte vengono mantenute anche quando importi nuovi dati, dal dispositivo o da Google Drive. Puoi rivederle e rimuoverle nella scheda Whitelist.'**
   String get chooseWhitelistDescription;
 
-  /// No description provided for @onboardingStep4of5.
+  /// No description provided for @onboardingStep4of4.
   ///
   /// In it, this message translates to:
-  /// **'PASSAGGIO 4 DI 5'**
-  String get onboardingStep4of5;
+  /// **'PASSAGGIO 4 DI 4'**
+  String get onboardingStep4of4;
 
   /// No description provided for @timelineIntroTitle.
   ///
@@ -739,26 +739,8 @@ abstract class AppLocalizations {
   /// No description provided for @timelineIntroDescription.
   ///
   /// In it, this message translates to:
-  /// **'Quando carichi una nuova lista dei follower, l’app conserva quella precedente e le confronta. La Timeline mostra chi non compare più tra i follower nell’intervallo tra le due esportazioni, senza indicare il giorno esatto dell’unfollow.'**
+  /// **'A ogni nuova importazione, manuale o automatica da Google Drive, la Timeline confronta le esportazioni e mostra i follower nuovi e quelli persi. Puoi consultare gli intervalli e i file importati, riconoscendo quelli provenienti da Drive. La data esatta dell’unfollow non è disponibile.'**
   String get timelineIntroDescription;
-
-  /// No description provided for @onboardingStep5of5.
-  ///
-  /// In it, this message translates to:
-  /// **'PASSAGGIO 5 DI 5'**
-  String get onboardingStep5of5;
-
-  /// No description provided for @reminderIntroTitle.
-  ///
-  /// In it, this message translates to:
-  /// **'Ricordati di aggiornare i dati'**
-  String get reminderIntroTitle;
-
-  /// No description provided for @reminderIntroDescription.
-  ///
-  /// In it, this message translates to:
-  /// **'Il report si aggiorna quando importi nuovi file. Nelle Impostazioni puoi attivare un promemoria ogni mese, ogni 3 mesi o ogni 6 mesi per richiedere una nuova esportazione. La notifica è locale e non richiede di mantenere l’app attiva.'**
-  String get reminderIntroDescription;
 
   /// No description provided for @exportStep1of6.
   ///
@@ -1969,19 +1951,19 @@ abstract class AppLocalizations {
   /// No description provided for @driveDiscover.
   ///
   /// In it, this message translates to:
-  /// **'Esportazioni Meta'**
+  /// **'Le tue esportazioni'**
   String get driveDiscover;
 
   /// No description provided for @driveDiscoverDescription.
   ///
   /// In it, this message translates to:
-  /// **'Le cartelle meta-… nella root di Drive vengono cercate automaticamente e ordinate dalla più recente. Tocca un’esportazione per importarla. Puoi anche sfogliare Drive con il pulsante Home.'**
+  /// **'Le esportazioni salvate da Instagram sono ordinate dalla più recente. Tocca una scheda per importarla.'**
   String get driveDiscoverDescription;
 
   /// No description provided for @driveNoExports.
   ///
   /// In it, this message translates to:
-  /// **'Nessuna esportazione Meta trovata nella root. Riprova quando il trasferimento è completo, oppure sfoglia Drive con il pulsante Home.'**
+  /// **'Il trasferimento da Instagram potrebbe essere ancora in corso. Controlla più tardi oppure cerca i file in Drive.'**
   String get driveNoExports;
 
   /// No description provided for @driveSyncTitle.
@@ -2043,6 +2025,306 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Apri Google Drive nell’app per completare l’importazione o rinnovare il collegamento. I cambi di username richiedono una conferma.'**
   String get driveSyncAttention;
+
+  /// No description provided for @driveSettingsDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Account, esportazioni e importazione'**
+  String get driveSettingsDescription;
+
+  /// No description provided for @driveIntroTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Le tue esportazioni, a portata di mano'**
+  String get driveIntroTitle;
+
+  /// No description provided for @driveReadOnly.
+  ///
+  /// In it, this message translates to:
+  /// **'Solo lettura'**
+  String get driveReadOnly;
+
+  /// No description provided for @driveConnectedAccount.
+  ///
+  /// In it, this message translates to:
+  /// **'Account collegato'**
+  String get driveConnectedAccount;
+
+  /// No description provided for @driveAccountOptions.
+  ///
+  /// In it, this message translates to:
+  /// **'Opzioni account'**
+  String get driveAccountOptions;
+
+  /// No description provided for @driveExports.
+  ///
+  /// In it, this message translates to:
+  /// **'Esportazioni'**
+  String get driveExports;
+
+  /// No description provided for @driveBrowse.
+  ///
+  /// In it, this message translates to:
+  /// **'Sfoglia Drive'**
+  String get driveBrowse;
+
+  /// No description provided for @driveBrowseDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Apri una cartella per esplorarla o seleziona uno ZIP. Per i file JSON, importa la cartella dell’esportazione per includere tutte le parti.'**
+  String get driveBrowseDescription;
+
+  /// No description provided for @driveLatest.
+  ///
+  /// In it, this message translates to:
+  /// **'Più recente'**
+  String get driveLatest;
+
+  /// No description provided for @driveFolder.
+  ///
+  /// In it, this message translates to:
+  /// **'Cartella'**
+  String get driveFolder;
+
+  /// No description provided for @driveZip.
+  ///
+  /// In it, this message translates to:
+  /// **'Archivio ZIP'**
+  String get driveZip;
+
+  /// No description provided for @driveExportDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Esportazione del {date}'**
+  String driveExportDate(String date);
+
+  /// No description provided for @driveConnecting.
+  ///
+  /// In it, this message translates to:
+  /// **'Collegamento a Google Drive…'**
+  String get driveConnecting;
+
+  /// No description provided for @driveLoading.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricerca dei file in corso…'**
+  String get driveLoading;
+
+  /// No description provided for @driveImporting.
+  ///
+  /// In it, this message translates to:
+  /// **'Importazione in corso…'**
+  String get driveImporting;
+
+  /// No description provided for @driveErrorTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Qualcosa non ha funzionato'**
+  String get driveErrorTitle;
+
+  /// No description provided for @driveNoExportsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna esportazione disponibile'**
+  String get driveNoExportsTitle;
+
+  /// No description provided for @driveEmptyTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun file da importare'**
+  String get driveEmptyTitle;
+
+  /// No description provided for @replayOnboarding.
+  ///
+  /// In it, this message translates to:
+  /// **'Rivedi onboarding'**
+  String get replayOnboarding;
+
+  /// No description provided for @replayOnboardingDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Mostra nuovamente la presentazione dell’app'**
+  String get replayOnboardingDescription;
+
+  /// No description provided for @replayExportGuide.
+  ///
+  /// In it, this message translates to:
+  /// **'Rivedi guida all’esportazione'**
+  String get replayExportGuide;
+
+  /// No description provided for @replayExportGuideDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Ripercorri i passaggi per esportare i dati da Instagram'**
+  String get replayExportGuideDescription;
+
+  /// No description provided for @backToSettings.
+  ///
+  /// In it, this message translates to:
+  /// **'Torna alle impostazioni'**
+  String get backToSettings;
+
+  /// No description provided for @stateExport.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta stato dell’app'**
+  String get stateExport;
+
+  /// No description provided for @stateExportDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva dati, preferenze e dati di debug in un archivio ZIP'**
+  String get stateExportDescription;
+
+  /// No description provided for @stateImport.
+  ///
+  /// In it, this message translates to:
+  /// **'Importa stato dell’app'**
+  String get stateImport;
+
+  /// No description provided for @stateImportDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Ripristina dati, preferenze e dati di debug da un archivio ZIP'**
+  String get stateImportDescription;
+
+  /// No description provided for @stateImportTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Ripristinare lo stato dell’app?'**
+  String get stateImportTitle;
+
+  /// No description provided for @stateImportConfirmation.
+  ///
+  /// In it, this message translates to:
+  /// **'Lo stato attuale dell’app verrà sostituito con quello del file selezionato. Google Drive potrebbe richiedere un nuovo collegamento.'**
+  String get stateImportConfirmation;
+
+  /// No description provided for @stateRestore.
+  ///
+  /// In it, this message translates to:
+  /// **'Ripristina'**
+  String get stateRestore;
+
+  /// No description provided for @stateRestoring.
+  ///
+  /// In it, this message translates to:
+  /// **'Ripristino dello stato in corso…'**
+  String get stateRestoring;
+
+  /// No description provided for @stateExported.
+  ///
+  /// In it, this message translates to:
+  /// **'Stato dell’app esportato.'**
+  String get stateExported;
+
+  /// No description provided for @stateImported.
+  ///
+  /// In it, this message translates to:
+  /// **'Stato dell’app ripristinato.'**
+  String get stateImported;
+
+  /// No description provided for @stateInvalid.
+  ///
+  /// In it, this message translates to:
+  /// **'Il file non è un archivio di stato InstaLander valido o compatibile.'**
+  String get stateInvalid;
+
+  /// No description provided for @stateTooLarge.
+  ///
+  /// In it, this message translates to:
+  /// **'L’archivio di stato supera il limite di 128 MB.'**
+  String get stateTooLarge;
+
+  /// No description provided for @stateTransferError.
+  ///
+  /// In it, this message translates to:
+  /// **'Operazione non riuscita. Riprova; se il ripristino è stato interrotto, riapri l’app per recuperare lo stato precedente.'**
+  String get stateTransferError;
+
+  /// No description provided for @exportMethodTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Come vuoi esportare i dati?'**
+  String get exportMethodTitle;
+
+  /// No description provided for @exportMethodDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli dove salvare le informazioni di Instagram. Ti guideremo nei passaggi del metodo scelto.'**
+  String get exportMethodDescription;
+
+  /// No description provided for @exportDriveDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Imposta esportazioni automatiche giornaliere, settimanali o mensili su Google Drive. Collega il tuo account Google a InstaLander per importarle.'**
+  String get exportDriveDescription;
+
+  /// No description provided for @exportLocalTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Locale'**
+  String get exportLocalTitle;
+
+  /// No description provided for @exportLocalDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Non richiede di collegare alcun account a InstaLander. Scarica l’esportazione da Instagram sul dispositivo e importa i file manualmente.'**
+  String get exportLocalDescription;
+
+  /// No description provided for @exportChangeMethod.
+  ///
+  /// In it, this message translates to:
+  /// **'Cambia metodo'**
+  String get exportChangeMethod;
+
+  /// No description provided for @driveGuideDestinationTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli Google Drive e la frequenza'**
+  String get driveGuideDestinationTitle;
+
+  /// No description provided for @driveGuideDestinationDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Seleziona «Esporta su un servizio esterno», scegli Google Drive e imposta una frequenza giornaliera, settimanale o mensile. Se richiesto, scegli anche la durata delle esportazioni. Collega l’account Google su cui vuoi ricevere i file.'**
+  String get driveGuideDestinationDescription;
+
+  /// No description provided for @driveGuideDataTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Includi solo follower e seguiti'**
+  String get driveGuideDataTitle;
+
+  /// No description provided for @driveGuideDataDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Nella schermata di conferma apri «Personalizza informazioni». Deseleziona tutto e mantieni solo follower e seguiti. Imposta l’intervallo di date su «Sempre» e il formato su JSON, così InstaLander può leggere gli elenchi completi.'**
+  String get driveGuideDataDescription;
+
+  /// No description provided for @driveGuideStartTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Avvia l’esportazione su Drive'**
+  String get driveGuideStartTitle;
+
+  /// No description provided for @driveGuideStartDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Controlla account, destinazione e frequenza, poi avvia l’esportazione. Se Instagram lo richiede, conferma con la password. Attendi che Meta completi il trasferimento: i file potrebbero non essere subito disponibili su Google Drive.'**
+  String get driveGuideStartDescription;
+
+  /// No description provided for @driveGuideImportTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Collega Drive a InstaLander'**
+  String get driveGuideImportTitle;
+
+  /// No description provided for @driveGuideImportDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Torna in InstaLander e apri Impostazioni → Google Drive. Collega lo stesso account Google e importa l’esportazione disponibile. Puoi poi attivare l’importazione automatica e scegliere la frequenza dei controlli, anche ad app chiusa. Questa impostazione è separata dalla frequenza di esportazione scelta su Instagram.'**
+  String get driveGuideImportDescription;
 }
 
 class _AppLocalizationsDelegate

@@ -55,6 +55,8 @@ open class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         FollowerTracking.restore(this)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(messenger, "com.simpledevperson.instalander/app_state")
+            .setMethodCallHandler { call, result -> AppStateTransfer.handle(applicationContext, call, result) }
         driveSyncBridge = DriveSyncBridge(applicationContext, messenger)
         DriveSyncState.restore(this)
         MethodChannel(messenger, "com.simpledevperson.instalander/google_drive")

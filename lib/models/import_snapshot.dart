@@ -170,6 +170,19 @@ class TimelineProfile {
 }
 
 class UnfollowInterval {
+  UnfollowInterval.restored({
+    required this.previousDate,
+    required this.currentDate,
+    required this.previousFollowerCount,
+    required this.currentFollowerCount,
+    required this.estimatedDate,
+    required List<InstagramUser> users,
+    required List<TimelineProfile> profiles,
+  }) {
+    this.users = List.unmodifiable(users);
+    this.profiles = List.unmodifiable(profiles);
+  }
+
   UnfollowInterval(ImportSnapshot previous, ImportSnapshot current)
     : previousDate = previous.date,
       currentDate = current.date,

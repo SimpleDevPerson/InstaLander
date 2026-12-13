@@ -12,6 +12,13 @@ enum AppIconStyle {
   white,
   glowDark;
 
+  // Keep the stored indices compatible with backups and earlier installs.
+  AppIconStyle get availableStyle => switch (this) {
+    original => white,
+    dark => glowDark,
+    _ => this,
+  };
+
   String get label => switch (this) {
     original => AppStrings.current.originalIcon,
     dark => AppStrings.current.darkIcon,
@@ -159,7 +166,10 @@ class ThemeProvider extends ChangeNotifier {
     if (iconIndex != null &&
         iconIndex >= 0 &&
         iconIndex < AppIconStyle.values.length) {
-      _appIconStyle = AppIconStyle.values[iconIndex];
+      _appIconStyle = AppIconStyle.values[iconIndex].availableStyle;
+      if (_appIconStyle.index != iconIndex) {
+        await prefs.setInt(_appIconStyleKey, _appIconStyle.index);
+      }
     }
 
     try {
@@ -179,6 +189,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   Future<void> setAppIconStyle(AppIconStyle style) async {
+    style = style.availableStyle;
     await _syncNativeIcon(style);
 
     final prefs = await SharedPreferences.getInstance();
@@ -201,6 +212,13 @@ class ThemeProvider extends ChangeNotifier {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_brightnessModeKey, mode.index);
+  }
+
+  Future<void> reloadPreferences() async {
+    _themeStyle = AppThemeStyle.samsungOneUi;
+    _brightnessMode = AppBrightnessMode.system;
+    _appIconStyle = AppIconStyle.white;
+    await _loadTheme();
   }
 
   Future<void> resetToDefaults() async {

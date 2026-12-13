@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_strings.dart';
+import '../models/debug_app_state.dart';
 import '../models/import_snapshot.dart';
 import '../models/user.dart';
 import '../models/username_change.dart';
+import '../services/app_state_service.dart';
 import '../services/data_service.dart';
 import '../services/debug_data_service.dart';
 import '../services/follower_tracking_service.dart';
@@ -21,6 +23,38 @@ class AppProvider extends ChangeNotifier {
   static const String _profileBrowserKey = 'open_profiles_in_browser';
   static const String _profilePhotosKey = 'show_profile_photos';
   static const String _autoWhitelistKey = 'auto_whitelist_on_import';
+
+  bool _recoveredStateOnStartup = false;
+  bool get recoveredStateOnStartup => _recoveredStateOnStartup;
+
+  DebugAppState captureDebugState() => DebugAppState(
+    sort: _currentSort,
+    followers: Map.of(_debugFollowers),
+    following: Map.of(_debugFollowing),
+    whitelist: Set.of(_debugWhitelist),
+    viewed: Set.of(_debugViewedProfiles),
+    timeline: List.of(_debugTimeline),
+    profileChanges: _debugProfileChanges,
+  );
+
+  void applyDebugState(DebugAppState state) {
+    _currentSort = state.sort;
+    _debugFollowers = Map.of(state.followers);
+    _debugFollowing = Map.of(state.following);
+    _debugWhitelist = Set.of(state.whitelist);
+    _debugViewedProfiles
+      ..clear()
+      ..addAll(state.viewed);
+    _debugTimeline = List.of(state.timeline);
+    _debugProfileChanges = state.profileChanges;
+    _recomputeData();
+  }
+
+  Future<void> reloadAfterStateRestore(DebugAppState state) async {
+    _currentSort = state.sort;
+    await initialize();
+    applyDebugState(state);
+  }
 
   bool _autoWhitelistOnImport = true;
   bool get autoWhitelistOnImport => _autoWhitelistOnImport;
@@ -245,11 +279,15 @@ class AppProvider extends ChangeNotifier {
     if (!_isLoading) _setLoading(true);
 
     try {
+      final recovered = await AppStateService.instance.recover();
+      _recoveredStateOnStartup = recovered != null;
+      if (recovered != null) _currentSort = recovered.sort;
       await Future.wait([
         _loadSavedFiles(),
         _loadPreferences(),
         _loadReminderSettings(),
       ]);
+      if (recovered != null) applyDebugState(recovered);
     } catch (e) {
       _errorMessage = AppStrings.current.initializationError((e).toString());
     } finally {

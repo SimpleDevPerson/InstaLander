@@ -91,7 +91,7 @@ internal object DriveSyncState {
     private var revision = 0L
 
     fun backgroundEnabled(context: Context): Boolean = prefs(context).let {
-        it.getBoolean("enabled", false) && it.getBoolean("background", false) && it.getString("email", null) != null
+        !AppStateTransfer.isPaused(context) && it.getBoolean("enabled", false) && it.getBoolean("background", false) && it.getString("email", null) != null
     }
 
     fun state(context: Context): Map<String, Any?> = prefs(context).let {
@@ -118,6 +118,11 @@ internal object DriveSyncState {
                 throw IllegalStateException("Unable to schedule Drive job")
             }
         } else restore(context)
+    }
+
+    fun suspendForStateTransfer(context: Context) {
+        revision++
+        context.getSystemService(JobScheduler::class.java).cancel(JOB)
     }
 
     fun clear(context: Context) {
@@ -158,14 +163,14 @@ internal object DriveSyncState {
 
     fun claim(context: Context, owner: Any, background: Boolean): String? {
         val state = state(context)
-        if (claimOwner != null || state["enabled"] != true || (background && state["background"] != true)) return null
+        if (AppStateTransfer.isPaused(context) || claimOwner != null || state["enabled"] != true || (background && state["background"] != true)) return null
         claimOwner = owner
         claimToken = "${revision}:${UUID.randomUUID()}"
         return claimToken
     }
 
     fun valid(context: Context, owner: Any, token: String?, email: String?): Boolean =
-        claimOwner === owner && claimToken == token && token?.startsWith("${revision}:") == true &&
+        !AppStateTransfer.isPaused(context) && claimOwner === owner && claimToken == token && token?.startsWith("${revision}:") == true &&
             state(context)["enabled"] == true && state(context)["email"] == email
 
     fun release(owner: Any) {
@@ -173,6 +178,7 @@ internal object DriveSyncState {
     }
 
     fun record(context: Context, status: String) {
+        if (AppStateTransfer.isPaused(context)) return
         prefs(context).edit().putLong("lastCheck", System.currentTimeMillis()).putString("status", status).apply()
     }
 }

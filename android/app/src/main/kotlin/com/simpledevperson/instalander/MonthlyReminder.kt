@@ -18,6 +18,7 @@ import java.util.Calendar
 /** A brief native receiver at the selected interval. No service or Flutter engine. */
 class MonthlyReminder : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (AppStateTransfer.isPaused(context)) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean("enabled", false)) return
         if (intent.action == ACTION) {
@@ -114,6 +115,7 @@ class MonthlyReminder : BroadcastReceiver() {
         )
 
         fun schedule(context: Context) {
+            if (AppStateTransfer.isPaused(context)) return
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             if (!prefs.getBoolean("enabled", false)) return
             // Inexact and non-wakeup: Android can batch delivery to save battery.

@@ -9,7 +9,8 @@
     <application
         android:label="InstaLander"
         android:name="${applicationName}"
-        android:icon="@drawable/ic_launcher_white"
+        android:icon="@mipmap/ic_smiley_white"
+        android:roundIcon="@mipmap/ic_smiley_white"
         android:allowBackup="true"
         android:supportsRtl="true">
         <service android:name=".DriveSyncJob"
@@ -54,7 +55,8 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:taskAffinity=""
-            android:icon="@drawable/ic_launcher_dark"
+            android:icon="@mipmap/ic_smiley_glow_dark"
+            android:roundIcon="@mipmap/ic_smiley_glow_dark"
             android:theme="@style/LaunchThemeDark"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -68,7 +70,8 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:taskAffinity=""
-            android:icon="@drawable/ic_launcher_white"
+            android:icon="@mipmap/ic_smiley_white"
+            android:roundIcon="@mipmap/ic_smiley_white"
             android:theme="@style/LaunchThemeWhite"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -82,7 +85,8 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:taskAffinity=""
-            android:icon="@drawable/ic_launcher_glow_dark"
+            android:icon="@mipmap/ic_smiley_glow_dark"
+            android:roundIcon="@mipmap/ic_smiley_glow_dark"
             android:theme="@style/LaunchThemeGlowDark"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -96,8 +100,8 @@
             android:targetActivity=".MainActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_smiley_white"
+            android:roundIcon="@mipmap/ic_smiley_white"
             android:label="InstaLander"
             android:theme="@style/LaunchTheme">
             <intent-filter>
@@ -110,7 +114,8 @@
             android:targetActivity=".DarkIconActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/ic_launcher_dark"
+            android:icon="@mipmap/ic_smiley_glow_dark"
+            android:roundIcon="@mipmap/ic_smiley_glow_dark"
             android:label="InstaLander"
             android:theme="@style/LaunchThemeDark">
             <intent-filter>
@@ -123,7 +128,8 @@
             android:targetActivity=".WhiteIconActivity"
             android:enabled="true"
             android:exported="true"
-            android:icon="@drawable/ic_launcher_white"
+            android:icon="@mipmap/ic_smiley_white"
+            android:roundIcon="@mipmap/ic_smiley_white"
             android:label="InstaLander">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -135,7 +141,8 @@
             android:targetActivity=".GlowDarkIconActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/ic_launcher_glow_dark"
+            android:icon="@mipmap/ic_smiley_glow_dark"
+            android:roundIcon="@mipmap/ic_smiley_glow_dark"
             android:label="InstaLander">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

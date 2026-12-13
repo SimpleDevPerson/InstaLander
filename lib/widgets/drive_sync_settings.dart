@@ -104,6 +104,7 @@ class _DriveSyncSettingsCardState extends State<DriveSyncSettingsCard>
       ),
     ];
     return Card(
+      margin: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

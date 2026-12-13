@@ -22,6 +22,7 @@ class FollowerTrackingJob : JobService() {
     private val handler = Handler(Looper.getMainLooper())
 
     override fun onStartJob(params: JobParameters): Boolean {
+        if (AppStateTransfer.isPaused(this)) return false
         val state = FollowerTracking.state(this)
         val name = state.username ?: return false
         if (!state.enabled || running != null || !FollowerTracking.canNotify(this)) return false
@@ -123,6 +124,7 @@ internal object FollowerTracking {
     }
 
     fun restore(context: Context) {
+        if (AppStateTransfer.isPaused(context)) return
         val scheduler = context.getSystemService(JobScheduler::class.java)
         val state = state(context)
         if (state.enabled && state.username != null && scheduler.getPendingJob(DAILY_JOB) == null) {

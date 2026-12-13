@@ -41,13 +41,17 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
+class _MainScreenState extends State<MainScreen>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   bool _driveChecking = false;
   static const _driveChannel = MethodChannel(
     'com.simpledevperson.instalander/drive_sync',
   );
   int _currentIndex = 0;
   late final PageController _pageController;
+  late final AnimationController _pagePopController;
+  late final Animation<double> _pagePopScale;
+  late final Animation<double> _pagePopOpacity;
   final Random _adRandom = Random();
   List<int> _scheduledFeedItems = const [];
   int _scheduledAdColumnCount = 0;
@@ -58,7 +62,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   static const _profileHorizontalPadding = 16.0;
 
   // Navbar constants
-  static const double navbarHeight = 60;
+  static const double navbarHeight = 64;
   static const double navbarBottomMargin = 12;
   static final _navbarBlur = ImageFilter.blur(sigmaX: 12, sigmaY: 12);
 
@@ -66,6 +70,17 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: 0);
+    _pagePopController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+      value: 1,
+    );
+    _pagePopScale = _pagePopController
+        .drive(CurveTween(curve: Curves.easeOutCubic))
+        .drive(Tween<double>(begin: 0.95, end: 1));
+    _pagePopOpacity = _pagePopController.drive(
+      CurveTween(curve: const Interval(0, 0.7, curve: Curves.easeOut)),
+    );
     WidgetsBinding.instance.addObserver(this);
     _driveChannel.setMethodCallHandler((call) async {
       if (call.method == 'changed' && mounted) {
@@ -83,12 +98,17 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _driveChannel.setMethodCallHandler(null);
+    _pagePopController.dispose();
     _pageController.dispose();
     super.dispose();
   }
 
   Future<void> _initialize() async {
-    await context.read<AppProvider>().initialize();
+    final app = context.read<AppProvider>();
+    await app.initialize();
+    if (mounted && app.recoveredStateOnStartup) {
+      await context.read<ThemeProvider>().reloadPreferences();
+    }
     if (mounted) await _syncDrive();
   }
 
@@ -116,10 +136,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   Future<void> _navigateToPage(int index) async {
     if (index == _currentIndex) return;
     final pageDistance = (index - _currentIndex).abs();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    // A new selection interrupts any previous pop without leaving the page faded.
+    _pagePopController.value = 1;
     setState(() => _currentIndex = index);
 
-    if (pageDistance > 1) {
+    if (pageDistance > 1 || reduceMotion) {
       _pageController.jumpToPage(index);
+      if (!reduceMotion) _pagePopController.forward(from: 0);
       return;
     }
 
@@ -172,7 +196,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             backgroundColor: AppTheme.getBgColor(context),
             body: Stack(
               children: [
-                _buildPageView(context, provider),
+                FadeTransition(
+                  opacity: _pagePopOpacity,
+                  child: ScaleTransition(
+                    key: const ValueKey('page-pop-in'),
+                    scale: _pagePopScale,
+                    child: _buildPageView(context, provider),
+                  ),
+                ),
                 if (isSamsung)
                   _buildSamsungBottomNavBar(context, bottomSafePadding),
               ],
@@ -345,7 +376,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   double _getSamsungNavbarWidth(BuildContext context) {
     final availableWidth = MediaQuery.of(context).size.width - 4;
-    return availableWidth.clamp(0.0, 288).toDouble();
+    return availableWidth.clamp(0.0, 312).toDouble();
   }
 
   // Center the indicator in one of the four destinations.
@@ -356,10 +387,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     return centerX - (indicatorWidth / 2);
   }
 
-  double _getIndicatorWidth(BuildContext context) => 64;
+  double _getIndicatorWidth(BuildContext context) =>
+      min(70.0, max(0.0, _getSamsungNavbarWidth(context) / 4 - 8));
 
   // Each item takes one quarter of the navbar width.
-  // Press/highlight area matches the active indicator exactly: 68x52dp pill with 26dp radius
+  // The tap target follows the active indicator, including on narrow screens.
   Widget _buildNavIcon(
     BuildContext context,
     int index,
@@ -369,10 +401,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final colorScheme = Theme.of(context).colorScheme;
     final isSelected = _currentIndex == index;
 
-    // Keep each tap target aligned with the slimmer active indicator.
-    const double indicatorWidth = 64;
-    const double indicatorHeight = navbarHeight - 8; // 52
-    const double indicatorRadius = indicatorHeight / 2; // 26
+    final indicatorWidth = _getIndicatorWidth(context);
+    const double indicatorHeight = navbarHeight - 8;
+    const double indicatorRadius = indicatorHeight / 2;
 
     return Expanded(
       child: Center(
@@ -394,7 +425,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                   color: isSelected
                       ? colorScheme.onSurface
                       : colorScheme.onSurfaceVariant,
-                  size: 26,
+                  size: 28,
                 ),
               ),
             ),
