@@ -746,7 +746,7 @@ void main() {
           (widget.decoration! as BoxDecoration).boxShadow?.length == 2,
     );
     expect(samsungNavbar, findsOneWidget);
-    expect(tester.getSize(samsungNavbar).width, 312);
+    expect(tester.getSize(samsungNavbar).width, closeTo(290.4, 0.01));
     expect(find.byType(BackdropFilter), findsOneWidget);
 
     await themeProvider.setBrightnessMode(AppBrightnessMode.system);

@@ -26,6 +26,7 @@ import '../widgets/ad_placement.dart';
 import '../widgets/archive_import_mode_dialog.dart';
 import '../widgets/export_artifact.dart';
 import '../widgets/follower_whitelist_dialog.dart';
+import '../widgets/frosted_glass_grain.dart';
 import '../widgets/instagram_export_notice.dart';
 import '../widgets/native_ad_card.dart';
 import '../widgets/setup_panel.dart';
@@ -62,9 +63,15 @@ class _MainScreenState extends State<MainScreen>
   static const _profileHorizontalPadding = 16.0;
 
   // Navbar constants
-  static const double navbarHeight = 64;
-  static const double navbarBottomMargin = 12;
-  static final _navbarBlur = ImageFilter.blur(sigmaX: 12, sigmaY: 12);
+  static const double _navbarScale = 1.1;
+  static const double navbarHeight = 64 * _navbarScale;
+  static const double navbarBottomMargin = 12 * _navbarScale;
+  static const double _navbarHorizontalPadding = 8 * _navbarScale;
+  static const double _navbarIndicatorInset = 2 * _navbarScale;
+  static final _navbarBlur = ImageFilter.blur(
+    sigmaX: 12 * _navbarScale,
+    sigmaY: 12 * _navbarScale,
+  );
 
   @override
   void initState() {
@@ -295,21 +302,21 @@ class _MainScreenState extends State<MainScreen>
                       boxShadow: [
                         BoxShadow(
                           color: colorScheme.shadow.withValues(alpha: 0.2),
-                          blurRadius: 30,
-                          offset: const Offset(0, 8),
-                          spreadRadius: -4,
+                          blurRadius: 30 * _navbarScale,
+                          offset: const Offset(0, 8 * _navbarScale),
+                          spreadRadius: -4 * _navbarScale,
                         ),
                         BoxShadow(
                           color: colorScheme.shadow.withValues(alpha: 0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
+                          blurRadius: 10 * _navbarScale,
+                          offset: const Offset(0, 2 * _navbarScale),
                         ),
                       ],
                       border: Border.all(
                         color: colorScheme.outlineVariant.withValues(
                           alpha: 0.4,
                         ),
-                        width: 0.5,
+                        width: 0.5 * _navbarScale,
                       ),
                     ),
                     child: Stack(
@@ -318,8 +325,8 @@ class _MainScreenState extends State<MainScreen>
                           duration: const Duration(milliseconds: 250),
                           curve: Curves.easeInOutCubic,
                           left: _getSamsungIndicatorLeft(context),
-                          top: 4,
-                          bottom: 4,
+                          top: _navbarIndicatorInset,
+                          bottom: _navbarIndicatorInset,
                           width: _getIndicatorWidth(context),
                           child: Container(
                             decoration: BoxDecoration(
@@ -327,38 +334,44 @@ class _MainScreenState extends State<MainScreen>
                                 alpha: 0.15,
                               ),
                               borderRadius: BorderRadius.circular(
-                                (navbarHeight - 8) / 2,
+                                (navbarHeight - 2 * _navbarIndicatorInset) / 2,
                               ),
                             ),
                           ),
                         ),
-                        Row(
-                          children: [
-                            _buildNavIcon(
-                              context,
-                              0,
-                              Icons.analytics_outlined,
-                              Icons.analytics,
-                            ),
-                            _buildNavIcon(
-                              context,
-                              1,
-                              Icons.timeline_outlined,
-                              Icons.timeline,
-                            ),
-                            _buildNavIcon(
-                              context,
-                              2,
-                              Icons.favorite_outline,
-                              Icons.favorite,
-                            ),
-                            _buildNavIcon(
-                              context,
-                              3,
-                              Icons.settings_outlined,
-                              Icons.settings,
-                            ),
-                          ],
+                        const Positioned.fill(child: FrostedGlassGrain()),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: _navbarHorizontalPadding,
+                          ),
+                          child: Row(
+                            children: [
+                              _buildNavIcon(
+                                context,
+                                0,
+                                Icons.analytics_outlined,
+                                Icons.analytics,
+                              ),
+                              _buildNavIcon(
+                                context,
+                                1,
+                                Icons.timeline_outlined,
+                                Icons.timeline,
+                              ),
+                              _buildNavIcon(
+                                context,
+                                2,
+                                Icons.favorite_outline,
+                                Icons.favorite,
+                              ),
+                              _buildNavIcon(
+                                context,
+                                3,
+                                Icons.settings_outlined,
+                                Icons.settings,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -375,23 +388,28 @@ class _MainScreenState extends State<MainScreen>
   }
 
   double _getSamsungNavbarWidth(BuildContext context) {
-    final availableWidth = MediaQuery.of(context).size.width - 4;
-    return availableWidth.clamp(0.0, 312).toDouble();
+    final availableWidth = MediaQuery.of(context).size.width - 4 * _navbarScale;
+    return availableWidth.clamp(0.0, 264 * _navbarScale).toDouble();
   }
 
   // Center the indicator in one of the four destinations.
   double _getSamsungIndicatorLeft(BuildContext context) {
     final navbarWidth = _getSamsungNavbarWidth(context);
     final indicatorWidth = _getIndicatorWidth(context);
-    final centerX = (2 * _currentIndex + 1) * navbarWidth / 8;
+    final slotWidth = max(0.0, navbarWidth - 2 * _navbarHorizontalPadding) / 4;
+    final centerX =
+        _navbarHorizontalPadding + (_currentIndex + 0.5) * slotWidth;
     return centerX - (indicatorWidth / 2);
   }
 
-  double _getIndicatorWidth(BuildContext context) =>
-      min(70.0, max(0.0, _getSamsungNavbarWidth(context) / 4 - 8));
+  double _getIndicatorWidth(BuildContext context) => max(
+    0.0,
+    _getSamsungNavbarWidth(context) / 4 +
+        1.5 * _navbarHorizontalPadding -
+        2 * _navbarIndicatorInset,
+  );
 
-  // Each item takes one quarter of the navbar width.
-  // The tap target follows the active indicator, including on narrow screens.
+  // Four equal tap targets inside the bar's horizontal padding.
   Widget _buildNavIcon(
     BuildContext context,
     int index,
@@ -401,8 +419,13 @@ class _MainScreenState extends State<MainScreen>
     final colorScheme = Theme.of(context).colorScheme;
     final isSelected = _currentIndex == index;
 
-    final indicatorWidth = _getIndicatorWidth(context);
-    const double indicatorHeight = navbarHeight - 8;
+    final tapWidth =
+        max(
+          0.0,
+          _getSamsungNavbarWidth(context) - 2 * _navbarHorizontalPadding,
+        ) /
+        4;
+    const double indicatorHeight = navbarHeight - 2 * _navbarIndicatorInset;
     const double indicatorRadius = indicatorHeight / 2;
 
     return Expanded(
@@ -415,9 +438,9 @@ class _MainScreenState extends State<MainScreen>
             overlayColor: const WidgetStatePropertyAll(Colors.transparent),
             onTap: () => _navigateToPage(index),
             borderRadius: BorderRadius.circular(indicatorRadius),
-            // Constrain the tap/highlight area to exactly match the indicator
+            // Keep adjacent tap targets separate when the indicator is wider.
             child: SizedBox(
-              width: indicatorWidth,
+              width: tapWidth,
               height: indicatorHeight,
               child: Center(
                 child: Icon(
@@ -425,7 +448,7 @@ class _MainScreenState extends State<MainScreen>
                   color: isSelected
                       ? colorScheme.onSurface
                       : colorScheme.onSurfaceVariant,
-                  size: 28,
+                  size: 28 * _navbarScale,
                 ),
               ),
             ),
@@ -837,171 +860,179 @@ class _MainScreenState extends State<MainScreen>
             flex: 2,
             child: SizedBox(
               height: 56,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: controlFill,
-                  border: Border.fromBorderSide(controlBorder),
+              child: Material(
+                color: controlFill,
+                shape: RoundedRectangleBorder(
                   borderRadius: AppTheme.toolbarControlRadius,
+                  side: controlBorder,
                 ),
-                child: PopupMenuButton<SortOption>(
-                  onSelected: provider.setSortOption,
-                  position: PopupMenuPosition.under,
-                  offset: const Offset(0, 4),
-                  color: controlFill,
-                  surfaceTintColor: Colors.transparent,
-                  elevation: 8,
-                  constraints: const BoxConstraints(
-                    minWidth: 240,
-                    maxWidth: 240,
-                  ),
-                  menuPadding: const EdgeInsets.all(8),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    side: controlBorder,
-                  ),
-                  itemBuilder: (context) => SortOption.values.map((option) {
-                    final title = switch (option) {
-                      SortOption.dateDesc => context.l10n.sortDateDescending,
-                      SortOption.dateAsc => context.l10n.sortDateAscending,
-                      SortOption.alphaAsc =>
-                        context.l10n.sortAlphabeticalAscending,
-                      SortOption.alphaDesc =>
-                        context.l10n.sortAlphabeticalDescending,
-                    };
-                    final subtitle = switch (option) {
-                      SortOption.dateDesc => context.l10n.newestFirst,
-                      SortOption.dateAsc => context.l10n.oldestFirst,
-                      SortOption.alphaAsc || SortOption.alphaDesc => '',
-                    };
-                    final directionIcon = switch (option) {
-                      SortOption.dateDesc ||
-                      SortOption.alphaAsc => Icons.arrow_downward,
-                      SortOption.dateAsc ||
-                      SortOption.alphaDesc => Icons.arrow_upward,
-                    };
-                    final isSelected = option == provider.currentSort;
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: PopupMenuButton<SortOption>(
+                    borderRadius: AppTheme.toolbarControlRadius,
+                    onSelected: provider.setSortOption,
+                    position: PopupMenuPosition.under,
+                    offset: const Offset(0, 4),
+                    color: controlFill,
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 8,
+                    constraints: const BoxConstraints(
+                      minWidth: 240,
+                      maxWidth: 240,
+                    ),
+                    menuPadding: const EdgeInsets.all(8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      side: controlBorder,
+                    ),
+                    itemBuilder: (context) => SortOption.values.map((option) {
+                      final title = switch (option) {
+                        SortOption.dateDesc => context.l10n.sortDateDescending,
+                        SortOption.dateAsc => context.l10n.sortDateAscending,
+                        SortOption.alphaAsc =>
+                          context.l10n.sortAlphabeticalAscending,
+                        SortOption.alphaDesc =>
+                          context.l10n.sortAlphabeticalDescending,
+                      };
+                      final subtitle = switch (option) {
+                        SortOption.dateDesc => context.l10n.newestFirst,
+                        SortOption.dateAsc => context.l10n.oldestFirst,
+                        SortOption.alphaAsc || SortOption.alphaDesc => '',
+                      };
+                      final directionIcon = switch (option) {
+                        SortOption.dateDesc ||
+                        SortOption.alphaAsc => Icons.arrow_downward,
+                        SortOption.dateAsc ||
+                        SortOption.alphaDesc => Icons.arrow_upward,
+                      };
+                      final isSelected = option == provider.currentSort;
 
-                    return PopupMenuItem(
-                      value: option,
-                      height: 56,
-                      padding: EdgeInsets.zero,
-                      child: SizedBox(
+                      return PopupMenuItem(
+                        value: option,
                         height: 56,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? colorScheme.onSurface.withValues(alpha: 0.12)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Row(
-                            children: [
-                              if (option == SortOption.dateDesc ||
-                                  option == SortOption.dateAsc)
-                                Icon(
-                                  Icons.calendar_month_outlined,
-                                  size: 26,
-                                  color: colorScheme.onSurfaceVariant,
-                                )
-                              else
-                                Text(
-                                  option == SortOption.alphaAsc
-                                      ? 'A\nZ'
-                                      : 'Z\nA',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    height: 0.85,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
+                        padding: EdgeInsets.zero,
+                        child: SizedBox(
+                          height: 56,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? colorScheme.onSurface.withValues(
+                                      alpha: 0.12,
+                                    )
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              children: [
+                                if (option == SortOption.dateDesc ||
+                                    option == SortOption.dateAsc)
+                                  Icon(
+                                    Icons.calendar_month_outlined,
+                                    size: 26,
                                     color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              const SizedBox(width: 4),
-                              Icon(
-                                directionIcon,
-                                size: 18,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodyLarge
-                                          ?.copyWith(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: colorScheme.onSurface,
-                                          ),
+                                  )
+                                else
+                                  Text(
+                                    option == SortOption.alphaAsc
+                                        ? 'A\nZ'
+                                        : 'Z\nA',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      height: 0.85,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: colorScheme.onSurfaceVariant,
                                     ),
-                                    if (subtitle.isNotEmpty)
+                                  ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  directionIcon,
+                                  size: 18,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
                                       Text(
-                                        subtitle,
+                                        title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: Theme.of(context)
                                             .textTheme
-                                            .bodyMedium
+                                            .bodyLarge
                                             ?.copyWith(
-                                              fontSize: 12,
-                                              color:
-                                                  colorScheme.onSurfaceVariant,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: colorScheme.onSurface,
                                             ),
                                       ),
-                                  ],
+                                      if (subtitle.isNotEmpty)
+                                        Text(
+                                          subtitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                fontSize: 12,
+                                                color: colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              if (isSelected)
-                                const Icon(
-                                  Icons.check,
-                                  color: Color(0xFF4CAF50),
-                                ),
-                            ],
+                                if (isSelected)
+                                  const Icon(
+                                    Icons.check,
+                                    color: Color(0xFF4CAF50),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  }).toList(),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.sort,
-                        size: 18,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          switch (provider.currentSort) {
-                            SortOption.dateDesc => context.l10n.newest,
-                            SortOption.dateAsc => context.l10n.oldest,
-                            SortOption.alphaAsc => context.l10n.nameAscending,
-                            SortOption.alphaDesc => context.l10n.nameDescending,
-                          },
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: colorScheme.onSurface,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                              ),
+                      );
+                    }).toList(),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.sort,
+                          size: 18,
+                          color: colorScheme.onSurfaceVariant,
                         ),
-                      ),
-                      Icon(
-                        Icons.keyboard_arrow_down,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            switch (provider.currentSort) {
+                              SortOption.dateDesc => context.l10n.newest,
+                              SortOption.dateAsc => context.l10n.oldest,
+                              SortOption.alphaAsc => context.l10n.nameAscending,
+                              SortOption.alphaDesc =>
+                                context.l10n.nameDescending,
+                            },
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: colorScheme.onSurface,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.keyboard_arrow_down,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

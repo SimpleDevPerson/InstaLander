@@ -320,146 +320,151 @@ class _WhitelistScreenState extends State<WhitelistScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final controlFill = AppTheme.toolbarControlFill(context);
     final controlBorder = BorderSide(color: colorScheme.outlineVariant);
-    return Container(
+    return SizedBox(
       height: 56,
-      decoration: BoxDecoration(
+      child: Material(
         color: controlFill,
-        border: Border.fromBorderSide(controlBorder),
-        borderRadius: AppTheme.toolbarControlRadius,
-      ),
-      child: PopupMenuButton<SortOption>(
-        onSelected: provider.setSortOption,
-        position: PopupMenuPosition.under,
-        offset: const Offset(0, 4),
-        color: controlFill,
-        surfaceTintColor: Colors.transparent,
-        elevation: 8,
-        constraints: const BoxConstraints(minWidth: 220, maxWidth: 240),
-        menuPadding: const EdgeInsets.all(8),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: AppTheme.toolbarControlRadius,
           side: controlBorder,
         ),
-        itemBuilder: (context) => SortOption.values.map((option) {
-          final title = switch (option) {
-            SortOption.dateDesc => context.l10n.sortDateDescending,
-            SortOption.dateAsc => context.l10n.sortDateAscending,
-            SortOption.alphaAsc => context.l10n.sortAlphabeticalAscending,
-            SortOption.alphaDesc => context.l10n.sortAlphabeticalDescending,
-          };
-          final subtitle = switch (option) {
-            SortOption.dateDesc => context.l10n.newestFirst,
-            SortOption.dateAsc => context.l10n.oldestFirst,
-            SortOption.alphaAsc || SortOption.alphaDesc => '',
-          };
-          final directionIcon = switch (option) {
-            SortOption.dateDesc || SortOption.alphaAsc => Icons.arrow_downward,
-            SortOption.dateAsc || SortOption.alphaDesc => Icons.arrow_upward,
-          };
-          final isSelected = option == provider.currentSort;
+        clipBehavior: Clip.antiAlias,
+        child: PopupMenuButton<SortOption>(
+          borderRadius: AppTheme.toolbarControlRadius,
+          onSelected: provider.setSortOption,
+          position: PopupMenuPosition.under,
+          offset: const Offset(0, 4),
+          color: controlFill,
+          surfaceTintColor: Colors.transparent,
+          elevation: 8,
+          constraints: const BoxConstraints(minWidth: 220, maxWidth: 240),
+          menuPadding: const EdgeInsets.all(8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: controlBorder,
+          ),
+          itemBuilder: (context) => SortOption.values.map((option) {
+            final title = switch (option) {
+              SortOption.dateDesc => context.l10n.sortDateDescending,
+              SortOption.dateAsc => context.l10n.sortDateAscending,
+              SortOption.alphaAsc => context.l10n.sortAlphabeticalAscending,
+              SortOption.alphaDesc => context.l10n.sortAlphabeticalDescending,
+            };
+            final subtitle = switch (option) {
+              SortOption.dateDesc => context.l10n.newestFirst,
+              SortOption.dateAsc => context.l10n.oldestFirst,
+              SortOption.alphaAsc || SortOption.alphaDesc => '',
+            };
+            final directionIcon = switch (option) {
+              SortOption.dateDesc ||
+              SortOption.alphaAsc => Icons.arrow_downward,
+              SortOption.dateAsc || SortOption.alphaDesc => Icons.arrow_upward,
+            };
+            final isSelected = option == provider.currentSort;
 
-          return PopupMenuItem(
-            value: option,
-            height: 56,
-            padding: EdgeInsets.zero,
-            child: SizedBox(
+            return PopupMenuItem(
+              value: option,
               height: 56,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? colorScheme.onSurface.withValues(alpha: 0.12)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  children: [
-                    if (option == SortOption.dateDesc ||
-                        option == SortOption.dateAsc)
-                      Icon(
-                        Icons.calendar_month_outlined,
-                        size: 26,
-                        color: colorScheme.onSurfaceVariant,
-                      )
-                    else
-                      Text(
-                        option == SortOption.alphaAsc ? 'A\nZ' : 'Z\nA',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          height: 0.85,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+              padding: EdgeInsets.zero,
+              child: SizedBox(
+                height: 56,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? colorScheme.onSurface.withValues(alpha: 0.12)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      if (option == SortOption.dateDesc ||
+                          option == SortOption.dateAsc)
+                        Icon(
+                          Icons.calendar_month_outlined,
+                          size: 26,
                           color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      directionIcon,
-                      size: 18,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyLarge
-                                ?.copyWith(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: colorScheme.onSurface,
-                                ),
+                        )
+                      else
+                        Text(
+                          option == SortOption.alphaAsc ? 'A\nZ' : 'Z\nA',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            height: 0.85,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurfaceVariant,
                           ),
-                          if (subtitle.isNotEmpty)
+                        ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        directionIcon,
+                        size: 18,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              subtitle,
+                              title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodyMedium
+                              style: Theme.of(context).textTheme.bodyLarge
                                   ?.copyWith(
-                                    fontSize: 12,
-                                    color: colorScheme.onSurfaceVariant,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: colorScheme.onSurface,
                                   ),
                             ),
-                        ],
+                            if (subtitle.isNotEmpty)
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      fontSize: 12,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    if (isSelected)
-                      const Icon(Icons.check, color: Color(0xFF4CAF50)),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  switch (provider.currentSort) {
-                    SortOption.dateDesc => context.l10n.newest,
-                    SortOption.dateAsc => context.l10n.oldest,
-                    SortOption.alphaAsc => context.l10n.nameAscending,
-                    SortOption.alphaDesc => context.l10n.nameDescending,
-                  },
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
+                      if (isSelected)
+                        const Icon(Icons.check, color: Color(0xFF4CAF50)),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
-              const Icon(Icons.keyboard_arrow_down),
-            ],
+            );
+          }).toList(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    switch (provider.currentSort) {
+                      SortOption.dateDesc => context.l10n.newest,
+                      SortOption.dateAsc => context.l10n.oldest,
+                      SortOption.alphaAsc => context.l10n.nameAscending,
+                      SortOption.alphaDesc => context.l10n.nameDescending,
+                    },
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.keyboard_arrow_down),
+              ],
+            ),
           ),
         ),
       ),
@@ -774,6 +779,7 @@ class _WhitelistScreenState extends State<WhitelistScreen> {
         provider.removeFromWhitelist(username);
       },
       child: Card(
+        margin: EdgeInsets.zero,
         elevation: 0,
         color: Theme.of(context).cardTheme.color,
         shape: RoundedRectangleBorder(

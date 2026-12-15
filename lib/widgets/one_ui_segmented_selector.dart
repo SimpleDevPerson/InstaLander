@@ -67,41 +67,50 @@ class OneUiSegmentedSelector<T> extends StatelessWidget {
                   child: Semantics(
                     selected: value == option.value,
                     inMutuallyExclusiveGroup: true,
-                    child: TextButton(
-                      key: option.key,
-                      onPressed: onChanged == null
-                          ? null
-                          : () => onChanged!(option.value),
-                      style: TextButton.styleFrom(
-                        foregroundColor: value == option.value
-                            ? colors.primary
-                            : colors.onSurfaceVariant,
-                        minimumSize: const Size(0, 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      borderRadius: BorderRadius.circular(12),
+                      clipBehavior: Clip.antiAlias,
+                      child: TextButton(
+                        key: option.key,
+                        onPressed: onChanged == null
+                            ? null
+                            : () => onChanged!(option.value),
+                        style: TextButton.styleFrom(
+                          // The moving thumb provides the selection feedback.
+                          // A separate ink layer recolors the track during taps.
+                          overlayColor: Colors.transparent,
+                          splashFactory: NoSplash.splashFactory,
+                          foregroundColor: value == option.value
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (option.icon != null) ...[
-                            Icon(option.icon, size: 18),
-                            const SizedBox(width: 6),
-                          ],
-                          Flexible(
-                            child: Text(
-                              option.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontWeight: value == option.value
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (option.icon != null) ...[
+                              Icon(option.icon, size: 18),
+                              const SizedBox(width: 6),
+                            ],
+                            Flexible(
+                              child: Text(
+                                option.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: value == option.value
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

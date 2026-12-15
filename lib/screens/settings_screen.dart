@@ -518,7 +518,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _buildInfoTile(
                         context,
                         context.l10n.version,
-                        '0.9.7',
+                        '0.9.8',
                         Icons.tag,
                         onTap: _onVersionTap,
                       ),
