@@ -191,20 +191,39 @@ open class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
             }
-            packageManager.setComponentEnabledSetting(
-                ComponentName(this, "$packageName.$selectedAlias"),
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP,
-            )
-            for (alias in listOf("OriginalIconAlias", "DarkIconAlias", "WhiteIconAlias", "GlowDarkIconAlias")) {
-                if (alias == selectedAlias) continue
-                packageManager.setComponentEnabledSetting(
-                    ComponentName(this, "$packageName.$alias"),
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP,
-                )
+            try {
+                val aliases = listOf(selectedAlias) + listOf(
+                    "OriginalIconAlias", "DarkIconAlias", "WhiteIconAlias", "GlowDarkIconAlias",
+                ).filter { it != selectedAlias }
+                val changes = aliases.mapNotNull { alias ->
+                    val component = ComponentName(this, "$packageName.$alias")
+                    val enabled = alias == selectedAlias
+                    val current = packageManager.getComponentEnabledSetting(component)
+                    val wasEnabled = when (current) {
+                        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> alias == "WhiteIconAlias"
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+                        else -> false
+                    }
+                    if (enabled == wasEnabled) null else component to if (enabled)
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                }
+                // Avoid refreshing the launcher on every app start. On Android
+                // 13+, publish both alias changes together so it sees one icon.
+                if (Build.VERSION.SDK_INT >= 33) {
+                    if (changes.isNotEmpty()) packageManager.setComponentEnabledSettings(changes.map { (component, state) ->
+                        PackageManager.ComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
+                    })
+                } else {
+                    // Enable the replacement before disabling the previous icon.
+                    for ((component, state) in changes) packageManager.setComponentEnabledSetting(
+                        component, state, PackageManager.DONT_KILL_APP,
+                    )
+                }
+                result.success(null)
+            } catch (_: Exception) {
+                result.error("icon_update_failed", "Unable to update launcher icon", null)
             }
-            result.success(null)
         }
     }
 }

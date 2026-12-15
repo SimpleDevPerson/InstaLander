@@ -97,6 +97,8 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   AppThemeStyle _themeStyle = AppThemeStyle.samsungOneUi;
+  late final Future<void> _initialLoad;
+  Future<void> _iconUpdate = Future<void>.value();
   AppBrightnessMode _brightnessMode = AppBrightnessMode.system;
   AppIconStyle _appIconStyle = AppIconStyle.white;
   static const MethodChannel _appIconChannel = MethodChannel(
@@ -114,7 +116,7 @@ class ThemeProvider extends ChangeNotifier {
   bool get isSamsungTheme => _themeStyle == AppThemeStyle.samsungOneUi;
 
   ThemeProvider() {
-    _loadTheme();
+    _initialLoad = _loadTheme();
   }
 
   Future<void> _loadTheme() async {
@@ -188,12 +190,37 @@ class ThemeProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> setAppIconStyle(AppIconStyle style) async {
-    style = style.availableStyle;
-    await _syncNativeIcon(style);
+  Future<void> setAppIconStyle(AppIconStyle style) {
+    final update = _iconUpdate.then((_) async {
+      await _initialLoad;
+      await _setAppIconStyle(style.availableStyle);
+    });
+    // Keep later choices usable even if an earlier native update failed.
+    _iconUpdate = update.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return update;
+  }
 
+  Future<void> _setAppIconStyle(AppIconStyle style) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_appIconStyleKey, style.index);
+    final previous = prefs.getInt(_appIconStyleKey);
+    // Persist before disabling the active launcher alias: some launchers can
+    // recreate the activity as soon as its component changes.
+    if (!await prefs.setInt(_appIconStyleKey, style.index)) {
+      throw StateError(AppStrings.current.cannotSavePreference);
+    }
+    try {
+      await _syncNativeIcon(style);
+    } catch (_) {
+      if (previous == null) {
+        await prefs.remove(_appIconStyleKey);
+      } else {
+        await prefs.setInt(_appIconStyleKey, previous);
+      }
+      rethrow;
+    }
     _appIconStyle = style;
     notifyListeners();
   }

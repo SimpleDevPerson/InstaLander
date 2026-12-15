@@ -10,7 +10,6 @@
         android:label="InstaLander"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_smiley_white"
-        android:roundIcon="@mipmap/ic_smiley_white"
         android:allowBackup="true"
         android:supportsRtl="true">
         <service android:name=".DriveSyncJob"
