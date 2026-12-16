@@ -14,6 +14,7 @@ import '../services/follower_tracking_service.dart';
 import '../services/google_drive_service.dart';
 import '../services/history_service.dart';
 import '../services/profile_launcher.dart';
+import '../services/profile_photo_service.dart';
 import '../services/reminder_service.dart';
 
 class AppProvider extends ChangeNotifier {
@@ -23,6 +24,9 @@ class AppProvider extends ChangeNotifier {
   static const String _profileBrowserKey = 'open_profiles_in_browser';
   static const String _profilePhotosKey = 'show_profile_photos';
   static const String _autoWhitelistKey = 'auto_whitelist_on_import';
+  int _dataGeneration = 0;
+  String? _loadedRevision;
+  Future<void> _pendingWhitelist = Future<void>.value();
 
   bool _recoveredStateOnStartup = false;
   bool get recoveredStateOnStartup => _recoveredStateOnStartup;
@@ -51,6 +55,7 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> reloadAfterStateRestore(DebugAppState state) async {
+    ProfilePhotoService.instance.clearCache();
     _currentSort = state.sort;
     await initialize();
     applyDebugState(state);
@@ -249,28 +254,7 @@ class AppProvider extends ChangeNotifier {
   List<InstagramUser> get sortedNonFollowers => _sortedNonFollowers;
 
   void _updateSortedNonFollowers() {
-    final list = List<InstagramUser>.of(_nonFollowers);
-    switch (_currentSort) {
-      case SortOption.dateDesc:
-        list.sort((a, b) => b.timestamp.compareTo(a.timestamp));
-        break;
-      case SortOption.dateAsc:
-        list.sort((a, b) => a.timestamp.compareTo(b.timestamp));
-        break;
-      case SortOption.alphaAsc:
-        list.sort(
-          (a, b) =>
-              a.username.toLowerCase().compareTo(b.username.toLowerCase()),
-        );
-        break;
-      case SortOption.alphaDesc:
-        list.sort(
-          (a, b) =>
-              b.username.toLowerCase().compareTo(a.username.toLowerCase()),
-        );
-        break;
-    }
-    _sortedNonFollowers = list;
+    _sortedNonFollowers = DataService.sortUsers(_nonFollowers, _currentSort);
   }
 
   // Initialize app data
@@ -325,6 +309,7 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> clearAllData() async {
     _setLoading(true);
+    _dataGeneration++;
 
     try {
       await FollowerTrackingService.clear();
@@ -334,9 +319,10 @@ class AppProvider extends ChangeNotifier {
         await ReminderService.setIntervalMonths(1);
       }
       await GoogleDriveService.instance.forget();
+      await _pendingWhitelist;
       await DataService.clearAppData();
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.clear();
+      _loadedRevision = null;
+      ProfilePhotoService.instance.clearCache();
 
       _followers = {};
       _following = {};
@@ -370,62 +356,67 @@ class AppProvider extends ChangeNotifier {
     }
   }
 
-  // Load and process new JSON files
-  Future<void> loadJsonFiles(
-    List<dynamic> files, {
-    DateTime? exportDate,
-    ResolveUsernameChanges? resolveUsernameChanges,
-  }) async {
+  Future<void> _runImport(
+    Future<void> Function() action,
+    String Function(String) errorMessage,
+  ) async {
     _setLoading(true);
     _errorMessage = null;
-
+    _dataGeneration++;
     try {
-      await DataService.saveJsonFiles(
-        files.cast<PlatformFile>(),
-        exportDate: exportDate,
-        autoWhitelistOnImport: _autoWhitelistOnImport,
-        resolveUsernameChanges: resolveUsernameChanges,
-      );
-
+      await action();
       await _loadSavedFiles();
+      ProfilePhotoService.instance.clearFollowerCounts();
     } on DuplicateFollowerFileException {
       rethrow;
-    } catch (e) {
-      _errorMessage = AppStrings.current.loadFilesError((e).toString());
+    } catch (error) {
+      _errorMessage = errorMessage(error.toString());
     } finally {
       _setLoading(false);
     }
   }
+
+  Future<void> loadJsonFiles(
+    List<dynamic> files, {
+    DateTime? exportDate,
+    ResolveUsernameChanges? resolveUsernameChanges,
+  }) => _runImport(
+    () => DataService.saveJsonFiles(
+      files.cast<PlatformFile>(),
+      exportDate: exportDate,
+      autoWhitelistOnImport: _autoWhitelistOnImport,
+      resolveUsernameChanges: resolveUsernameChanges,
+    ),
+    AppStrings.current.loadFilesError,
+  );
 
   Future<void> loadInstagramArchive(
     PlatformFile archiveFile, {
     DateTime? exportDate,
     ArchiveImportMode mode = ArchiveImportMode.all,
     ResolveUsernameChanges? resolveUsernameChanges,
-  }) async {
-    _setLoading(true);
-    _errorMessage = null;
+  }) => _runImport(
+    () => DataService.saveInstagramArchive(
+      archiveFile,
+      exportDate: exportDate,
+      mode: mode,
+      autoWhitelistOnImport: _autoWhitelistOnImport,
+      resolveUsernameChanges: resolveUsernameChanges,
+    ),
+    AppStrings.current.loadArchiveError,
+  );
 
-    try {
-      await DataService.saveInstagramArchive(
-        archiveFile,
-        exportDate: exportDate,
-        mode: mode,
-        autoWhitelistOnImport: _autoWhitelistOnImport,
-        resolveUsernameChanges: resolveUsernameChanges,
-      );
-      await _loadSavedFiles();
-    } on DuplicateFollowerFileException {
-      rethrow;
-    } catch (e) {
-      _errorMessage = AppStrings.current.loadArchiveError((e).toString());
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  Future<void> _loadSavedFiles() async {
+  Future<void> _loadSavedFiles({bool onlyIfChanged = false}) async {
+    await _pendingWhitelist;
+    final generation = _dataGeneration;
+    final revision = await DataService.dataRevision();
+    if (onlyIfChanged && revision == _loadedRevision) return;
     final snapshot = await DataService.loadAppData(sort: _currentSort);
+    final after = await DataService.dataRevision();
+    if (generation != _dataGeneration || revision != after) {
+      return _loadSavedFiles(onlyIfChanged: onlyIfChanged);
+    }
+    _loadedRevision = revision;
     _clearDebugData();
     _hasFollowersFile = snapshot.hasFollowersFile;
     _hasFollowingFile = snapshot.hasFollowingFile;
@@ -436,7 +427,9 @@ class AppProvider extends ChangeNotifier {
     _savedTimeline = null;
     _savedImports = null;
     _nonFollowers = snapshot.nonFollowers;
-    _sortedNonFollowers = snapshot.sortedNonFollowers;
+    _sortedNonFollowers = snapshot.sort == _currentSort
+        ? snapshot.sortedNonFollowers
+        : DataService.sortUsers(_nonFollowers, _currentSort);
     _stats = snapshot.stats;
     _hasData = _hasFollowersFile && _hasFollowingFile;
   }
@@ -447,38 +440,28 @@ class AppProvider extends ChangeNotifier {
     required ArchiveImportMode mode,
     String? driveExportId,
     ResolveUsernameChanges? resolveUsernameChanges,
-  }) async {
-    _setLoading(true);
-    _errorMessage = null;
-    try {
-      final selected = Map<String, List<int>>.of(files);
-      if (mode == ArchiveImportMode.followersOnly) {
-        selected.removeWhere(
-          (name, _) => !name.toLowerCase().startsWith('followers'),
-        );
-      }
-      await HistoryService.importFiles(
-        selected,
-        date: exportDate,
-        fromGoogleDrive: true,
-        driveExportId: driveExportId,
-        restartHistory: mode == ArchiveImportMode.restart,
-        autoWhitelistOnImport: _autoWhitelistOnImport,
-        resolveUsernameChanges: resolveUsernameChanges,
+  }) => _runImport(() async {
+    final selected = Map<String, List<int>>.of(files);
+    if (mode == ArchiveImportMode.followersOnly) {
+      selected.removeWhere(
+        (name, _) => !name.toLowerCase().startsWith('followers'),
       );
-      await _loadSavedFiles();
-    } on DuplicateFollowerFileException {
-      rethrow;
-    } catch (error) {
-      _errorMessage = AppStrings.current.loadFilesError(error.toString());
-    } finally {
-      _setLoading(false);
     }
-  }
+    await HistoryService.importFiles(
+      selected,
+      date: exportDate,
+      fromGoogleDrive: true,
+      driveExportId: driveExportId,
+      restartHistory: mode == ArchiveImportMode.restart,
+      completeExport: true,
+      autoWhitelistOnImport: _autoWhitelistOnImport,
+      resolveUsernameChanges: resolveUsernameChanges,
+    );
+  }, AppStrings.current.loadFilesError);
 
   Future<void> refreshImportedData() async {
     if (_isLoading) return;
-    await _loadSavedFiles();
+    await _loadSavedFiles(onlyIfChanged: true);
     notifyListeners();
   }
 
@@ -504,6 +487,7 @@ class AppProvider extends ChangeNotifier {
 
   // Add user to whitelist
   Future<int> addReportProfilesToWhitelist(Set<String> usernames) async {
+    if (_isLoading) return 0;
     final added = usernames
         .where(
           (name) =>
@@ -514,10 +498,7 @@ class AppProvider extends ChangeNotifier {
         .toSet();
     if (added.isEmpty) return 0;
 
-    final updated = {..._whitelist, ...added};
-    await DataService.saveWhitelist(updated);
-    _whitelist = updated;
-    _recomputeData();
+    await _saveWhitelist(add: added, throwOnError: true);
     return added.length;
   }
 
@@ -527,8 +508,9 @@ class AppProvider extends ChangeNotifier {
       _recomputeData();
       return;
     }
+    if (_isLoading) return;
     _whitelist.add(username);
-    _saveWhitelist();
+    _saveWhitelist(add: {username});
     _recomputeData();
   }
 
@@ -538,24 +520,52 @@ class AppProvider extends ChangeNotifier {
       _recomputeData();
       return;
     }
+    if (_isLoading) return;
     _whitelist.remove(username);
-    _saveWhitelist();
+    _saveWhitelist(remove: {username});
     _recomputeData();
   }
 
   // Clear entire whitelist
   void clearWhitelist() {
     _debugWhitelist.clear();
+    if (_isLoading) {
+      _recomputeData();
+      return;
+    }
     _whitelist.clear();
-    _saveWhitelist();
+    _saveWhitelist(clear: true);
     _recomputeData();
   }
 
-  Future<void> _saveWhitelist() async {
+  Future<void> _saveWhitelist({
+    Set<String> add = const {},
+    Set<String> remove = const {},
+    bool clear = false,
+    bool throwOnError = false,
+  }) async {
+    final generation = ++_dataGeneration;
+    final save = _pendingWhitelist.then((_) async {
+      final updated = await DataService.updateWhitelist(
+        add: add,
+        remove: remove,
+        clear: clear,
+      );
+      if (generation == _dataGeneration) {
+        _whitelist = updated;
+        _recomputeData();
+      }
+    });
+    _pendingWhitelist = save.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
     try {
-      await DataService.saveWhitelist(_whitelist);
+      await save;
     } catch (error) {
+      await _loadSavedFiles();
       setError(AppStrings.current.saveWhitelistError((error).toString()));
+      if (throwOnError) rethrow;
     }
   }
 

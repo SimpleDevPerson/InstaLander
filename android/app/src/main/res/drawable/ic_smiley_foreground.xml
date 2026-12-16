@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:insetLeft="16.666667%" android:insetTop="16.666667%"
-    android:insetRight="16.666667%" android:insetBottom="16.666667%">
+    android:insetLeft="18%" android:insetTop="18%"
+    android:insetRight="18%" android:insetBottom="18%">
     <bitmap android:src="@drawable/ic_smiley_logo"
         android:gravity="fill" android:filter="true" />
 </inset>

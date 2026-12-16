@@ -58,6 +58,7 @@ void main() {
   var valid = true;
   var downloads = 0;
   var version = 1;
+  var multipart = false;
   late List<String> users;
   late DriveAutoImportService service;
   Future<void> Function()? onDownload;
@@ -76,6 +77,7 @@ void main() {
     valid = true;
     downloads = 0;
     version = 1;
+    multipart = false;
     users = ['kept'];
     onDownload = null;
     SharedPreferences.setMockInitialValues({
@@ -135,13 +137,23 @@ void main() {
                       'md5Checksum': '$version',
                     },
                     driveFile('following', 'following.json'),
+                    if (multipart) driveFile('followers2', 'followers_2.json'),
                   ],
           });
         }
-        expect(uri.path.endsWith('/followers'), isTrue);
+        expect(
+          uri.path.endsWith('/followers') ||
+              multipart && uri.path.endsWith('/followers2'),
+          isTrue,
+        );
         downloads++;
         await onDownload?.call();
-        return (status: 200, bytes: Uint8List.fromList(profiles(users)));
+        return (
+          status: 200,
+          bytes: Uint8List.fromList(
+            profiles(uri.path.endsWith('/followers2') ? [] : users),
+          ),
+        );
       },
     );
     service = DriveAutoImportService(
@@ -165,6 +177,39 @@ void main() {
     messenger.setMockMethodCallHandler(auth, null);
     await directory.delete(recursive: true);
   });
+
+  test(
+    'automatic multipart import accepts unchanged parts and detects the lost profile',
+    () async {
+      multipart = true;
+      await HistoryService.importFiles(
+        {
+          'followers_1.json': profiles(['kept']),
+          'followers_2.json': profiles(['lost']),
+          'following.json': profiles(['kept', 'lost']),
+        },
+        date: DateTime(2026, 1, 1),
+        driveExportId: 'base',
+        path: directory.path,
+        restartHistory: true,
+        fromGoogleDrive: true,
+      );
+      expect((await service.run(force: true)).pending, isTrue);
+      clock = clock.add(const Duration(minutes: 20));
+      expect((await service.run(force: true)).imported, 1);
+      expect(
+        (await HistoryService.load(path: directory.path)).last.followers.keys,
+        ['kept'],
+      );
+      expect(
+        (await HistoryService.loadTimeline(
+          path: directory.path,
+        )).single.users.single.username,
+        'lost',
+      );
+      expect(downloads, 2);
+    },
+  );
 
   test(
     'two stable metadata checks import new followers once, preserving following and source',

@@ -9,7 +9,12 @@ import 'package:html/parser.dart' as html;
 class ProfilePhotoService {
   ProfilePhotoService({
     Future<Uint8List?> Function(String, bool Function())? download,
-  }) : _downloadOverride = download;
+    Future<int?> Function(String)? followerCount,
+    DateTime Function()? now,
+    this.maxCacheBytes = 8 * 1024 * 1024,
+  }) : _downloadOverride = download,
+       _countOverride = followerCount,
+       _now = now ?? DateTime.now;
 
   static final instance = ProfilePhotoService();
   static final _username = RegExp(r'^[a-zA-Z0-9_.]{1,30}$');
@@ -25,15 +30,43 @@ class ProfilePhotoService {
   );
 
   final Future<Uint8List?> Function(String, bool Function())? _downloadOverride;
+  final Future<int?> Function(String)? _countOverride;
+  final DateTime Function() _now;
+  final int maxCacheBytes;
+  int _cachedBytes = 0;
+  int _generation = 0;
   final _photos = <String, Uint8List>{};
-  final _followerCounts = <String, int>{};
+  final _followerCounts = <String, ({int count, DateTime at})>{};
   final _misses = <String, DateTime>{};
   Future<void> _queue = Future.value();
   DateTime? _retryAfter;
 
-  Uint8List? cachedPhoto(String username) => _photos[username.toLowerCase()];
+  Uint8List? cachedPhoto(String username) {
+    final name = username.toLowerCase();
+    final photo = _photos.remove(name);
+    if (photo != null) _photos[name] = photo;
+    return photo;
+  }
 
-  bool get isRateLimited => _retryAfter?.isAfter(DateTime.now()) ?? false;
+  void clearCache() {
+    _generation++;
+    _photos.clear();
+    _followerCounts.clear();
+    _misses.clear();
+    _cachedBytes = 0;
+  }
+
+  void clearFollowerCounts() => _followerCounts.clear();
+
+  void _rememberCount(String name, int count) {
+    _followerCounts.remove(name);
+    _followerCounts[name] = (count: count, at: _now());
+    while (_followerCounts.length > 512) {
+      _followerCounts.remove(_followerCounts.keys.first);
+    }
+  }
+
+  bool get isRateLimited => _retryAfter?.isAfter(_now()) ?? false;
 
   static bool _isPublicUsername(String name) =>
       _username.hasMatch(name) &&
@@ -47,19 +80,34 @@ class ProfilePhotoService {
   }) {
     final name = username.toLowerCase();
     if (!_isPublicUsername(name)) return Future.value();
+    final generation = _generation;
+    final needed = isNeeded;
+    isNeeded = () => generation == _generation && needed();
     return _enqueue(() async {
       if (!isNeeded()) return null;
       final cached = _followerCounts[name];
-      if (cached != null || isRateLimited) return cached;
+      if (cached != null &&
+          _now().difference(cached.at) >= Duration.zero &&
+          _now().difference(cached.at) < const Duration(minutes: 5)) {
+        return cached.count;
+      }
+      _followerCounts.remove(name);
+      if (isRateLimited) return null;
       try {
+        if (_countOverride != null) {
+          final count = await _countOverride(name);
+          if (!isNeeded()) return null;
+          if (count != null) _rememberCount(name, count);
+          return count;
+        }
         if (Platform.isAndroid) {
           final response = await _followerCountChannel
               .invokeMapMethod<String, Object?>('load', name);
           if (response?['throttled'] == true) {
-            _retryAfter = DateTime.now().add(const Duration(minutes: 5));
+            _retryAfter = _now().add(const Duration(minutes: 5));
           }
           final count = response?['count'] as int?;
-          if (count != null) _followerCounts[name] = count;
+          if (count != null && isNeeded()) _rememberCount(name, count);
           return isNeeded() ? count : null;
         }
         final profile = await _withClient(
@@ -85,6 +133,10 @@ class ProfilePhotoService {
     final name = username.toLowerCase();
     if (!_isPublicUsername(name)) return Future.value();
 
+    final generation = _generation;
+    final needed = isNeeded;
+    isNeeded = () => generation == _generation && needed();
+
     final savedPhoto = cachedPhoto(name);
     if (savedPhoto != null) return Future.value(savedPhoto);
 
@@ -94,7 +146,7 @@ class ProfilePhotoService {
       // Another card may have downloaded the photo while we were queued.
       final savedPhoto = cachedPhoto(name);
       if (savedPhoto != null) return savedPhoto;
-      final now = DateTime.now();
+      final now = _now();
       final missedUntil = _misses[name];
       if (missedUntil != null && now.isBefore(missedUntil)) return null;
       _misses.remove(name);
@@ -106,10 +158,16 @@ class ProfilePhotoService {
       } on Exception {
         // No network, HTML changes and invalid image responses are optional.
       }
-      if (photo != null) {
+      if (!isNeeded()) return null;
+      if (photo != null && photo.length <= maxCacheBytes) {
+        _cachedBytes -= _photos.remove(name)?.length ?? 0;
         _photos[name] = photo;
+        _cachedBytes += photo.length;
+        while (_cachedBytes > maxCacheBytes || _photos.length > 512) {
+          _cachedBytes -= _photos.remove(_photos.keys.first)!.length;
+        }
       } else if (isNeeded()) {
-        _misses[name] = DateTime.now().add(const Duration(minutes: 2));
+        _misses[name] = _now().add(const Duration(minutes: 2));
         if (_misses.length > 96) _misses.remove(_misses.keys.first);
       }
       return photo;
@@ -136,7 +194,7 @@ class ProfilePhotoService {
     request.headers.set(HttpHeaders.acceptLanguageHeader, 'en-US,en;q=0.9');
     final response = await request.close();
     if (response.statusCode == HttpStatus.tooManyRequests) {
-      _retryAfter = DateTime.now().add(const Duration(minutes: 5));
+      _retryAfter = _now().add(const Duration(minutes: 5));
     }
     return response.statusCode == HttpStatus.ok ? response : null;
   }
@@ -165,7 +223,7 @@ class ProfilePhotoService {
     }
     final profile = await _parseInBackground(head, username);
     final count = profile?.followerCount;
-    if (count != null) _followerCounts[username] = count;
+    if (count != null && isNeeded()) _rememberCount(username, count);
     return profile;
   }
 

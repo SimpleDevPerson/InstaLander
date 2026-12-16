@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -32,6 +33,21 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  late final Future<String> _version = _loadVersion();
+
+  static Future<String> _loadVersion() async {
+    try {
+      return await const MethodChannel(
+            'com.simpledevperson.instalander/app_info',
+          ).invokeMethod<String>('version') ??
+          '—';
+    } on MissingPluginException {
+      return '—';
+    } on PlatformException {
+      return '—';
+    }
+  }
+
   int _versionTapCount = 0;
   bool _stateTransferBusy = false;
   AppStateService get _stateService =>
@@ -530,12 +546,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Icons.info_outline,
                       ),
                       const SizedBox(height: 8),
-                      _buildInfoTile(
-                        context,
-                        context.l10n.version,
-                        '0.9.9',
-                        Icons.tag,
-                        onTap: _onVersionTap,
+                      FutureBuilder<String>(
+                        future: _version,
+                        builder: (context, snapshot) => _buildInfoTile(
+                          context,
+                          context.l10n.version,
+                          snapshot.data ?? '…',
+                          Icons.tag,
+                          onTap: _onVersionTap,
+                        ),
                       ),
                       _buildActionTile(
                         context,

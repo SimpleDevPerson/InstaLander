@@ -5,6 +5,55 @@ import 'package:instalander/services/profile_photo_service.dart';
 
 void main() {
   test(
+    'photo cache evicts least recently used bytes within its total budget',
+    () async {
+      final service = ProfilePhotoService(
+        maxCacheBytes: 4,
+        download: (_, _) async => Uint8List(2),
+      );
+      final first = await service.load('first', isNeeded: () => true);
+      await service.load('second', isNeeded: () => true);
+      expect(service.cachedPhoto('first'), same(first));
+      await service.load('third', isNeeded: () => true);
+      expect(service.cachedPhoto('second'), isNull);
+      expect(service.cachedPhoto('first'), same(first));
+      service.clearCache();
+      expect(service.cachedPhoto('first'), isNull);
+    },
+  );
+
+  test(
+    'follower counts expire and clearing the cache forces a fresh count',
+    () async {
+      var clock = DateTime(2026);
+      var requests = 0;
+      final service = ProfilePhotoService(
+        now: () => clock,
+        followerCount: (_) async => 100 + requests++,
+      );
+      expect(
+        await service.loadFollowerCount('profile', isNeeded: () => true),
+        100,
+      );
+      expect(
+        await service.loadFollowerCount('profile', isNeeded: () => true),
+        100,
+      );
+      clock = clock.add(const Duration(minutes: 6));
+      expect(
+        await service.loadFollowerCount('profile', isNeeded: () => true),
+        101,
+      );
+      service.clearCache();
+      expect(
+        await service.loadFollowerCount('profile', isNeeded: () => true),
+        102,
+      );
+      expect(requests, 3);
+    },
+  );
+
+  test(
     'reuses downloaded photos across cards after loading many profiles',
     () async {
       final first = Uint8List.fromList([1]);

@@ -13,7 +13,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/debug_app_state.dart';
 import '../models/import_snapshot.dart';
+import 'data_service.dart';
 import 'history_service.dart';
+import 'history_store.dart';
 
 class AppStateException implements Exception {
   const AppStateException(this.code);
@@ -94,6 +96,7 @@ class AppStateArchive {
       return false;
     }
     return name == HistoryService.fileName ||
+        name == HistoryStore.whitelistName ||
         name == 'whitelist.txt' ||
         (name.toLowerCase().endsWith('.json') &&
             (name.toLowerCase().startsWith('followers') ||
@@ -295,6 +298,23 @@ class AppStateArchive {
       return;
     }
     final decoded = jsonDecode(content);
+    if (name == HistoryStore.whitelistName) {
+      final overlay = decoded as Map;
+      if (overlay['revision'] is! String ||
+          !RegExp(
+            r'^[0-9a-f-]+$|^legacy-[0-9]+-[0-9]+$',
+          ).hasMatch(overlay['revision'] as String)) {
+        throw const FormatException('Whitelist revision');
+      }
+      final whitelist = DebugAppState.decodeNames(overlay['whitelist']);
+      final automatic = DebugAppState.decodeNames(
+        overlay['automaticWhitelist'],
+      );
+      if (!whitelist.containsAll(automatic)) {
+        throw const FormatException('Whitelist');
+      }
+      return;
+    }
     if (name != HistoryService.fileName) {
       // Parse the legacy export's structure, including intentionally empty lists.
       final entries = decoded is List
@@ -358,6 +378,7 @@ class AppStateService {
           const MethodChannel('com.simpledevperson.instalander/app_state');
   static final instance = AppStateService();
   static const _journalName = '.instalander-state-restore';
+  static const _resetName = '.instalander-state-reset';
   final String? path;
   final MethodChannel _native;
   Future<String> get _path async =>
@@ -484,6 +505,10 @@ class AppStateService {
 
   Future<DebugAppState?> recover() async {
     final directory = await _path;
+    if (await File('$directory/$_resetName').exists()) {
+      await clearState();
+      return const DebugAppState();
+    }
     final journal = Directory('$directory/$_journalName');
     final journalType = await FileSystemEntity.type(
       journal.path,
@@ -510,7 +535,7 @@ class AppStateService {
         }
         files[name] = await File('${journal.path}/data/$name').readAsBytes();
       }
-      final before = AppStateArchive.validate(metadata, files);
+      final before = await compute(_validateRecovery, (metadata, files));
       await _call('pause');
       await _writeFiles(directory, before);
       await _writePreferences(before.preferences);
@@ -520,6 +545,30 @@ class AppStateService {
     });
     return recovered;
   }
+
+  static AppStateSnapshot _validateRecovery(
+    (Map<String, dynamic>, Map<String, Uint8List>) input,
+  ) => AppStateArchive.validate(input.$1, input.$2);
+
+  /// A durable reset wins over a pending rollback, even after process death.
+  Future<void> clearState() => HistoryService.write(() async {
+    final directory = await _path;
+    final marker = File('$directory/$_resetName');
+    await marker.writeAsString('1', flush: true);
+    await _call('pause');
+    await DataService.clearFilesInDirectory(Directory(directory));
+    final preferences = await SharedPreferences.getInstance();
+    if (!await preferences.clear()) throw const AppStateException('recovery');
+    await _call('restore', <String, dynamic>{});
+    final journal = Directory('$directory/$_journalName');
+    final type = await FileSystemEntity.type(journal.path, followLinks: false);
+    if (type == FileSystemEntityType.directory) {
+      await journal.delete(recursive: true);
+    } else if (type != FileSystemEntityType.notFound) {
+      await File(journal.path).delete();
+    }
+    await marker.delete();
+  });
 
   static void _validateSnapshot(AppStateSnapshot state) =>
       AppStateArchive.validate(AppStateArchive.manifest(state), state.files);
@@ -556,9 +605,12 @@ class AppStateService {
     }
     await File(
       '${journal.path}/manifest.json',
-    ).writeAsString(jsonEncode(AppStateArchive.manifest(before)), flush: true);
+    ).writeAsString(await compute(_journalManifest, before), flush: true);
     await File('${journal.path}/ready').writeAsString('1', flush: true);
   }
+
+  static String _journalManifest(AppStateSnapshot state) =>
+      jsonEncode(AppStateArchive.manifest(state));
 
   static Future<void> _writeFiles(
     String directory,

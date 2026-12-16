@@ -73,6 +73,13 @@ android {
         }
     }
 
+    // Notification language can be selected independently of the phone language.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     packaging {
         resources.excludes.add("META-INF/**")
     }

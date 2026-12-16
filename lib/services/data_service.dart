@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:android_file_picker/android_file_picker.dart';
 import 'package:archive/archive.dart';
@@ -12,15 +13,44 @@ import '../l10n/app_strings.dart';
 import '../models/import_snapshot.dart';
 import '../models/user.dart';
 import '../models/username_change.dart';
+import 'app_state_service.dart';
 import 'history_service.dart';
+import 'history_store.dart';
 
 Map<String, List<int>> _decodeInstagramArchive(
   List<int> bytes, {
-  int? maxExpandedBytes,
+  int maxExpandedBytes = DataService.maxImportBytes,
 }) {
+  if (bytes.length > DataService.maxImportBytes) {
+    throw FormatException(AppStrings.current.driveTooLarge);
+  }
   final files = <String, List<int>>{};
   var expandedBytes = 0;
-  final archive = ZipDecoder().decodeBytes(bytes);
+  final directory = ZipDirectory()..read(InputMemoryStream(bytes));
+  if (directory.fileHeaders.length > 10000) {
+    throw FormatException(AppStrings.current.driveTooLarge);
+  }
+  final names = <String>{};
+  for (final header in directory.fileHeaders) {
+    if (((header.externalFileAttributes >> 16) & 0xf000) == 0xa000) {
+      throw FormatException(
+        AppStrings.current.unreadableArchiveFile(header.filename),
+      );
+    }
+    final name = header.filename.split(RegExp(r'[/\\]')).last.toLowerCase();
+    if (name.endsWith('.json') &&
+        (name.startsWith('followers') || name.startsWith('following'))) {
+      if (!names.add(name)) {
+        throw FormatException(AppStrings.current.duplicateArchiveFile(name));
+      }
+      expandedBytes += header.uncompressedSize;
+      if (expandedBytes > maxExpandedBytes) {
+        throw FormatException(AppStrings.current.driveTooLarge);
+      }
+    }
+  }
+  expandedBytes = 0;
+  final archive = ZipDecoder().decodeBytes(bytes, verify: true);
 
   for (final entry in archive) {
     if (!entry.isFile) continue;
@@ -38,7 +68,7 @@ Map<String, List<int>> _decodeInstagramArchive(
     }
 
     expandedBytes += entry.size;
-    if (maxExpandedBytes != null && expandedBytes > maxExpandedBytes) {
+    if (expandedBytes > maxExpandedBytes) {
       throw FormatException(AppStrings.current.driveTooLarge);
     }
     final content = entry.readBytes();
@@ -46,6 +76,10 @@ Map<String, List<int>> _decodeInstagramArchive(
       throw FormatException(
         AppStrings.current.unreadableArchiveFile((name).toString()),
       );
+    }
+    expandedBytes += content.length - entry.size;
+    if (expandedBytes > maxExpandedBytes) {
+      throw FormatException(AppStrings.current.driveTooLarge);
     }
     files[name] = content;
   }
@@ -61,7 +95,10 @@ Map<String, List<int>> _decodeLocalizedArchive(
   (List<int>, String, int?) request,
 ) {
   AppStrings.useLanguage(request.$2);
-  return _decodeInstagramArchive(request.$1, maxExpandedBytes: request.$3);
+  return _decodeInstagramArchive(
+    request.$1,
+    maxExpandedBytes: request.$3 ?? DataService.maxImportBytes,
+  );
 }
 
 /// A complete startup result, prepared off the UI isolate.
@@ -101,6 +138,33 @@ class AppDataSnapshot {
 }
 
 class DataService {
+  static const maxImportBytes = 128 * 1024 * 1024;
+
+  static Future<String> dataRevision() async {
+    final directory = await getApplicationDocumentsDirectory();
+    return compute(_dataRevision, directory.path);
+  }
+
+  static String _dataRevision(String path) {
+    final history = File('$path/${HistoryService.fileName}');
+    if (history.existsSync()) {
+      final overlay = File('$path/${HistoryStore.whitelistName}');
+      return '${HistoryStore.revisionSync(history)}:${overlay.existsSync() ? overlay.readAsStringSync() : ''}';
+    }
+    final files = Directory(path).listSync().whereType<File>().where((file) {
+      final name = file.uri.pathSegments.last.toLowerCase();
+      return name == _whitelistFile ||
+          (name.endsWith('.json') &&
+              (name.startsWith('followers') || name.startsWith('following')));
+    }).toList()..sort((a, b) => a.path.compareTo(b.path));
+    return files
+        .map((file) {
+          final stat = file.statSync();
+          return '${file.path}:${stat.modified.microsecondsSinceEpoch}:${stat.size}';
+        })
+        .join('|');
+  }
+
   // Imports need only temporary read access to documents selected by the user.
   static const _importPickerOptions = FilePickerAndroidOptions(
     safOptions: AndroidSAFOptions(
@@ -164,26 +228,26 @@ class DataService {
     final historyFile = File('$path/${HistoryService.fileName}');
     if (historyFile.existsSync()) {
       // Do not fall back to stale exports when the history is unreadable.
-      final state =
-          jsonDecode(historyFile.readAsStringSync()) as Map<String, dynamic>;
-      final snapshots = state['snapshots'] as List;
-      final latest = snapshots.isEmpty
+      final state = HistoryStore.currentSync(historyFile);
+      final latest = state['latest'] == null
           ? null
           : ImportSnapshot.fromJson(
-              snapshots.last as Map<String, dynamic>,
+              state['latest'] as Map<String, dynamic>,
               includeFiles: false,
             );
       return AppDataSnapshot(
         followers: latest?.followers ?? const {},
         following: latest?.following ?? const {},
         whitelist:
-            whitelistOverride ?? Set<String>.from(state['whitelist'] as List),
+            whitelistOverride ??
+            Set<String>.from(
+              HistoryStore.whitelistSync(historyFile, state)['whitelist']
+                  as List,
+            ),
         hasFollowersFile: latest?.hasFollowers ?? false,
         hasFollowingFile: latest?.hasFollowing ?? false,
         sort: sort,
-        followerSnapshotCount: snapshots
-            .where((snapshot) => snapshot['followersImported'] as bool)
-            .length,
+        followerSnapshotCount: state['followerSnapshotCount'] as int,
       );
     }
     final followers = <String, InstagramUser>{};
@@ -261,71 +325,23 @@ class DataService {
     return result;
   }
 
-  static Future<void> clearAppData() => HistoryService.write(_clearAppData);
+  static Future<void> clearAppData() => AppStateService.instance.clearState();
 
-  static Future<void> _clearAppData() async {
-    final directory = await getApplicationDocumentsDirectory();
+  /// Called only while AppStateService holds the history lock and reset marker.
+  static Future<void> clearFilesInDirectory(Directory directory) async {
     await for (final entity in directory.list()) {
       if (entity is! File) continue;
 
       final name = entity.uri.pathSegments.last.toLowerCase();
       if (name.endsWith('.json') ||
           name == '${HistoryService.fileName}.tmp' ||
+          name == HistoryStore.currentName ||
+          name == '${HistoryStore.currentName}.tmp' ||
+          name == '${HistoryStore.whitelistName}.tmp' ||
           name == _whitelistFile) {
         await entity.delete();
       }
     }
-  }
-
-  // Load users from JSON files matching pattern
-  static Future<Map<String, InstagramUser>> loadUsersFromFiles({
-    required String prefix,
-    required String label,
-  }) async {
-    final Map<String, InstagramUser> usersMap = {};
-    final directory = await getApplicationDocumentsDirectory();
-    int filesFound = 0;
-    int totalUsersParsed = 0;
-
-    try {
-      final files = (await directory.list().toList())
-          .where(
-            (f) =>
-                f is File &&
-                f.uri.pathSegments.last.toLowerCase().startsWith(
-                  prefix.toLowerCase(),
-                ) &&
-                f.path.toLowerCase().endsWith('.json'),
-          )
-          .cast<File>()
-          .toList();
-
-      filesFound = files.length;
-
-      if (files.isEmpty) {
-        debugPrint('❌ Nessun file trovato per: $prefix*.json');
-        return usersMap;
-      }
-
-      for (final file in files) {
-        debugPrint('Leggendo file: ${file.path}...');
-        try {
-          final content = await file.readAsString();
-          final parsedUsers = await compute(parseUsersJson, content);
-          usersMap.addAll(parsedUsers);
-          totalUsersParsed += parsedUsers.length;
-        } catch (e) {
-          debugPrint('   -> Errore parsing file ${file.path}: $e');
-        }
-      }
-      debugPrint(
-        '✅ TOTALE $label: $filesFound file, ${usersMap.length} utenti unici (parsati: $totalUsersParsed)',
-      );
-    } catch (e) {
-      debugPrint('Errore durante caricamento $label: $e');
-    }
-
-    return usersMap;
   }
 
   static Map<String, InstagramUser> parseUsersJson(String content) {
@@ -383,7 +399,14 @@ class DataService {
     if (files.isEmpty) return;
     final content = <String, List<int>>{};
     for (final file in files) {
-      content[file.name] = await file.readAsBytes();
+      final used = content.values.fold<int>(
+        0,
+        (total, bytes) => total + bytes.length,
+      );
+      content[file.name] = await readImportFile(
+        file,
+        limit: maxImportBytes - used,
+      );
     }
     await HistoryService.importFiles(
       content,
@@ -400,7 +423,7 @@ class DataService {
     bool autoWhitelistOnImport = true,
     ResolveUsernameChanges? resolveUsernameChanges,
   }) async {
-    final Uint8List bytes = await archiveFile.readAsBytes();
+    final Uint8List bytes = await readImportFile(archiveFile);
     final extractedFiles = await extractArchiveFiles(bytes);
     if (mode == ArchiveImportMode.followersOnly) {
       extractedFiles.removeWhere((name, _) => !name.startsWith('followers'));
@@ -409,6 +432,7 @@ class DataService {
       extractedFiles,
       date: exportDate ?? DateTime.now(),
       restartHistory: mode == ArchiveImportMode.restart,
+      completeExport: true,
       autoWhitelistOnImport: autoWhitelistOnImport,
       resolveUsernameChanges: resolveUsernameChanges,
     );
@@ -423,14 +447,30 @@ class DataService {
     maxExpandedBytes,
   ));
 
+  static Future<Uint8List> readImportFile(
+    PlatformFile file, {
+    int limit = maxImportBytes,
+  }) async {
+    final length = file.lengthSync();
+    if (length != null && length > limit) {
+      throw FormatException(AppStrings.current.driveTooLarge);
+    }
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in file.readAsByteStream()) {
+      if (bytes.length + chunk.length > limit) {
+        throw FormatException(AppStrings.current.driveTooLarge);
+      }
+      bytes.add(chunk);
+    }
+    return bytes.takeBytes();
+  }
+
   // Load whitelist
   static Future<Set<String>> loadWhitelist() async {
     final directory = await getApplicationDocumentsDirectory();
     final state = File('${directory.path}/${HistoryService.fileName}');
     if (await state.exists()) {
-      return Set<String>.from(
-        jsonDecode(await state.readAsString())['whitelist'] as List,
-      );
+      return compute(_readHistoryWhitelist, state.path);
     }
     final file = File('${directory.path}/$_whitelistFile');
     final whitelist = <String>{};
@@ -450,6 +490,29 @@ class DataService {
       }
     }
     return whitelist;
+  }
+
+  static Set<String> _readHistoryWhitelist(String path) => Set<String>.from(
+    HistoryStore.whitelistSync(File(path))['whitelist'] as List,
+  );
+
+  /// Read-modify-write under the shared history lock, never a stale UI snapshot.
+  static Future<Set<String>> updateWhitelist({
+    Set<String> add = const {},
+    Set<String> remove = const {},
+    bool clear = false,
+  }) async {
+    final additions = Set<String>.of(add);
+    final removals = Set<String>.of(remove);
+    late Set<String> updated;
+    await HistoryService.write(() async {
+      updated = clear ? <String>{} : await loadWhitelist();
+      updated
+        ..removeAll(removals)
+        ..addAll(additions);
+      await _saveWhitelist(updated);
+    });
+    return updated;
   }
 
   // Save whitelist
@@ -473,16 +536,17 @@ class DataService {
 
   static void _saveHistoryWhitelist((String, Set<String>) update) {
     final (path, whitelist) = update;
-    final data =
-        jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
+    final history = File(path);
+    final data = HistoryStore.whitelistSync(history);
     data['whitelist'] = whitelist.toList();
     final automatic = data['automaticWhitelist'] as List?;
     if (automatic != null) {
       data['automaticWhitelist'] = automatic.where(whitelist.contains).toList();
     }
-    final pending = File('$path.tmp');
-    pending.writeAsStringSync(jsonEncode(data), flush: true);
-    pending.renameSync(path);
+    HistoryStore.atomicWriteSync(
+      File('${history.parent.path}/${HistoryStore.whitelistName}'),
+      data,
+    );
   }
 
   // Pick JSON files
@@ -517,28 +581,6 @@ class DataService {
   @visibleForTesting
   static Map<String, List<int>> decodeInstagramArchive(List<int> bytes) =>
       _decodeInstagramArchive(bytes);
-
-  // Count JSON files with given prefix
-  static Future<int> countFilesWithPrefix(String prefix) async {
-    final directory = await getApplicationDocumentsDirectory();
-
-    try {
-      final files = (await directory.list().toList())
-          .where(
-            (f) =>
-                f is File &&
-                f.uri.pathSegments.last.toLowerCase().startsWith(
-                  prefix.toLowerCase(),
-                ) &&
-                f.path.toLowerCase().endsWith('.json'),
-          )
-          .cast<File>()
-          .toList();
-      return files.length;
-    } catch (e) {
-      return 0;
-    }
-  }
 
   // Compute non-followers
   static List<InstagramUser> computeNonFollowers(

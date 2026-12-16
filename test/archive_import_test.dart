@@ -48,6 +48,10 @@ final class _ZipFile extends PlatformFile {
   @override
   Future<Uint8List> readAsBytes() async => bytes;
   @override
+  int lengthSync() => bytes.length;
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 

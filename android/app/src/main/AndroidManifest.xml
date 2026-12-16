@@ -101,8 +101,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_smiley_white"
             android:roundIcon="@mipmap/ic_smiley_white"
-            android:label="InstaLander"
-            android:theme="@style/LaunchTheme">
+            android:label="InstaLander">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -115,8 +114,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_smiley_glow_dark"
             android:roundIcon="@mipmap/ic_smiley_glow_dark"
-            android:label="InstaLander"
-            android:theme="@style/LaunchThemeDark">
+            android:label="InstaLander">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

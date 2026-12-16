@@ -242,7 +242,7 @@ internal class DriveSyncBridge(
                         DriveSyncState.record(context, status)
                         if (finished == null && status == "pending") DriveSyncState.scheduleNext(context, true)
                         result.success(null)
-                        foreground.toList().forEach { it.invokeMethod("changed", null) }
+                        if (status != "unchanged") foreground.toList().forEach { it.invokeMethod("changed", null) }
                     }
                     "finished" -> { result.success(null); finished?.invoke(call.arguments == true) }
                     else -> result.notImplemented()

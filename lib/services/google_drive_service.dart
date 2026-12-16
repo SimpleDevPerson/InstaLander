@@ -140,6 +140,32 @@ class GoogleDriveService {
   final DriveRequest? _requestOverride;
   final MethodChannel _channel;
   String? _token;
+  HttpClient? _client;
+  int _sessions = 0;
+  int? _requestsLeft;
+  DateTime? _deadline;
+
+  Future<T> withSession<T>(
+    Future<T> Function() action, {
+    bool bounded = false,
+  }) async {
+    final outer = _sessions++ == 0;
+    if (outer && bounded) {
+      _requestsLeft = 256;
+      _deadline = DateTime.now().add(const Duration(seconds: 60));
+    }
+    try {
+      return await action();
+    } finally {
+      if (--_sessions == 0) {
+        _client?.close(force: true);
+        _client = null;
+        _requestsLeft = null;
+        _deadline = null;
+      }
+    }
+  }
+
   String? email;
   String folderId = 'root';
   String? folderName;
@@ -221,14 +247,15 @@ class GoogleDriveService {
     }
   }
 
-  Future<List<DriveItem>> listFolder(String id) async {
+  Future<List<DriveItem>> listFolder(String id, {bool metaOnly = false}) async {
     _validateId(id);
     final items = <DriveItem>[];
     final seenPages = <String>{};
     String? page;
     do {
       final response = await _json('/drive/v3/files', {
-        'q': "'$id' in parents and trashed = false",
+        'q':
+            "'$id' in parents and trashed = false${metaOnly ? " and name contains 'meta-'" : ''}",
         'fields':
             'nextPageToken,incompleteSearch,files(id,name,mimeType,modifiedTime,createdTime,size,md5Checksum)',
         'orderBy': 'folder,modifiedTime desc,name',
@@ -257,6 +284,7 @@ class GoogleDriveService {
   Future<List<DriveItem>> discoverExports() async {
     final exports = (await listFolder(
       'root',
+      metaOnly: true,
     )).where((item) => item.isMetaExport).toList();
     exports.sort((a, b) {
       final byDate = b.metaExportTime!.compareTo(a.metaExportTime!);
@@ -370,6 +398,11 @@ class GoogleDriveService {
   ) async {
     final uri = Uri.https('www.googleapis.com', path, query);
     for (var attempt = 0; attempt < 2; attempt++) {
+      if (_requestsLeft != null && _requestsLeft! <= 0 ||
+          _deadline != null && !DateTime.now().isBefore(_deadline!)) {
+        throw const DriveFailure('budget');
+      }
+      if (_requestsLeft != null) _requestsLeft = _requestsLeft! - 1;
       if (_token == null) await _authorize();
       final response = await (_requestOverride ?? _httpGet)(
         uri,
@@ -381,6 +414,7 @@ class GoogleDriveService {
         _token = null;
         continue;
       }
+      if (response.status == 401) throw const DriveFailure('authorization');
       if (response.status == 429) throw const DriveFailure('rateLimited');
       if (response.status == 403) throw const DriveFailure('permission');
       if (response.status == 404) throw const DriveFailure('notFound');
@@ -391,12 +425,8 @@ class GoogleDriveService {
     throw const DriveFailure('authorization');
   }
 
-  static Future<DriveResponse> _httpGet(
-    Uri uri,
-    String token,
-    int limit,
-  ) async {
-    final client = HttpClient()
+  Future<DriveResponse> _httpGet(Uri uri, String token, int limit) async {
+    final client = _client ??= HttpClient()
       ..connectionTimeout = const Duration(seconds: 15);
     try {
       return await (() async {
@@ -418,9 +448,18 @@ class GoogleDriveService {
           bytes.add(chunk);
         }
         return (status: response.statusCode, bytes: bytes.takeBytes());
-      })().timeout(const Duration(minutes: 2));
+      })().timeout(
+        _deadline == null
+            ? const Duration(minutes: 2)
+            : _deadline!.difference(DateTime.now()),
+        onTimeout: () =>
+            throw DriveFailure(_deadline == null ? 'network' : 'budget'),
+      );
     } finally {
-      client.close(force: true);
+      if (_sessions == 0) {
+        client.close(force: true);
+        _client = null;
+      }
     }
   }
 }

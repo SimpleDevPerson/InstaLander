@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Flutter regenerates this ignored file. Its Windows paths are valid
+         java.util.Properties values; lint additionally demands an escaped
+         drive-letter colon even after '='. Keep checking project-owned files. -->
+    <issue id="PropertyEscape">
+        <ignore path="../local.properties" />
+    </issue>
+</lint>

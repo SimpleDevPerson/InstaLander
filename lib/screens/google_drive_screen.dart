@@ -87,7 +87,7 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> {
       _error = null;
     });
     try {
-      await action();
+      await _drive.withSession(action);
     } on DuplicateFollowerFileException catch (error) {
       if (!mounted) return;
       await showDialog<void>(

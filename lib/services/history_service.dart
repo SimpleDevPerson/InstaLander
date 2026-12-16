@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,7 @@ import '../models/import_snapshot.dart';
 import '../models/user.dart';
 import '../models/username_change.dart';
 import 'data_service.dart';
+import 'history_store.dart';
 
 class DuplicateFollowerFileException implements Exception {
   const DuplicateFollowerFileException(this.name);
@@ -102,15 +104,20 @@ class HistoryService {
     path ??= (await getApplicationDocumentsDirectory()).path;
     final state = File('$path/$fileName');
     final content = await state.readAsString();
-    final rebuilt = await compute(_removeFromHistory, (content, entry));
+    final rebuilt = await compute(_removeFromHistory, (
+      content,
+      entry,
+      state.path,
+    ));
     await _save(state, rebuilt);
   });
 
   static (List<ImportSnapshot>, Set<String>, Set<String>) _removeFromHistory(
-    (String, ImportFileEntry) request,
+    (String, ImportFileEntry, String) request,
   ) {
-    final (content, entry) = request;
+    final (content, entry, path) = request;
     final state = jsonDecode(content) as Map<String, dynamic>;
+    final whitelist = HistoryStore.whitelistSync(File(path), state);
     final raw = state['snapshots'] as List;
     final target = raw[entry.snapshotIndex] as Map<String, dynamic>;
     if (_fileEntry(target, entry.snapshotIndex, entry.fileIndex) != entry) {
@@ -195,8 +202,8 @@ class HistoryService {
     }
     return (
       rebuilt,
-      Set<String>.from(state['whitelist'] as List),
-      Set<String>.from(state['automaticWhitelist'] as List? ?? []),
+      Set<String>.from(whitelist['whitelist'] as List),
+      Set<String>.from(whitelist['automaticWhitelist'] as List? ?? []),
     );
   }
 
@@ -257,6 +264,8 @@ class HistoryService {
     Future<bool> Function()? canImport,
     String? path,
     ResolveUsernameChanges? resolveUsernameChanges,
+    List<ImportedExportFile>? preparedFiles,
+    bool completeExport = false,
   }) => write(
     () => _importFiles(
       files,
@@ -268,6 +277,8 @@ class HistoryService {
       canImport: canImport,
       path: path,
       resolveUsernameChanges: resolveUsernameChanges,
+      preparedFiles: preparedFiles,
+      completeExport: completeExport,
     ),
   );
 
@@ -281,6 +292,8 @@ class HistoryService {
     Future<bool> Function()? canImport,
     String? path,
     ResolveUsernameChanges? resolveUsernameChanges,
+    List<ImportedExportFile>? preparedFiles,
+    bool completeExport = false,
   }) async {
     if (canImport != null && !await canImport()) {
       throw StateError('Import cancelled');
@@ -292,23 +305,11 @@ class HistoryService {
     final imported = <ImportedExportFile>[];
     var hasFollowers = false;
     var hasFollowing = false;
-    for (final entry in files.entries) {
-      final filename = entry.key.split(RegExp(r'[/\\]')).last;
-      final name = filename.toLowerCase();
-      if (!name.endsWith('.json')) continue;
-      final isFollowers = name.startsWith('followers');
-      final isFollowing = name.startsWith('following');
-      if (!isFollowers && !isFollowing) continue;
-      final file = await compute(_parseFile, (
-        filename,
-        entry.value,
-        AppStrings.current.localeName,
-        isFollowers,
-      ));
+    for (final file in preparedFiles ?? await prepareFiles(files)) {
       imported.add(file);
-      (isFollowers ? followers : following).addAll(file.users);
-      hasFollowers |= isFollowers;
-      hasFollowing |= isFollowing;
+      (file.isFollowers ? followers : following).addAll(file.users);
+      hasFollowers |= file.isFollowers;
+      hasFollowing |= !file.isFollowers;
     }
     if (!hasFollowers && !hasFollowing) {
       throw FormatException(AppStrings.current.selectValidFiles);
@@ -352,7 +353,7 @@ class HistoryService {
         );
       }
     }
-    _checkDuplicateFollowers(imported, history);
+    _checkDuplicateFollowers(imported, history, completeExport: completeExport);
     final previous = history.lastOrNull;
     // Dates must move forward; reimporting the same day is permitted.
     if (previous != null && _day(date).isBefore(_day(previous.date))) {
@@ -403,7 +404,7 @@ class HistoryService {
     );
     final whitelistFile = File('$path/whitelist.txt');
     final saved = !restartHistory && await state.exists()
-        ? jsonDecode(await state.readAsString()) as Map<String, dynamic>
+        ? await compute(_readWhitelist, state.path)
         : null;
     final whitelist = saved != null
         ? Set<String>.from(saved['whitelist'] as List)
@@ -478,33 +479,86 @@ class HistoryService {
     );
   }
 
-  static void _checkDuplicateFollowers(
+  static Map<String, dynamic> _readWhitelist(String path) =>
+      HistoryStore.whitelistSync(File(path));
+
+  static Future<List<ImportedExportFile>> prepareFiles(
+    Map<String, List<int>> files,
+  ) => compute(_prepareFiles, (files, AppStrings.current.localeName));
+
+  static List<ImportedExportFile> _prepareFiles(
+    (Map<String, List<int>>, String) input,
+  ) {
+    var total = 0;
+    return [
+      for (final entry in input.$1.entries)
+        if (_isProfileFile(entry.key))
+          _prepareFile(entry, input.$2, total += entry.value.length),
+    ];
+  }
+
+  static bool _isProfileFile(String filename) {
+    final name = filename.split(RegExp(r'[/\\]')).last.toLowerCase();
+    return name.endsWith('.json') &&
+        (name.startsWith('followers') || name.startsWith('following'));
+  }
+
+  static ImportedExportFile _prepareFile(
+    MapEntry<String, List<int>> entry,
+    String language,
+    int total,
+  ) {
+    if (total > DataService.maxImportBytes) {
+      throw FormatException(AppStrings.current.driveTooLarge);
+    }
+    final name = entry.key.split(RegExp(r'[/\\]')).last;
+    return _parseFile((
+      name,
+      entry.value,
+      language,
+      name.toLowerCase().startsWith('followers'),
+    ));
+  }
+
+  static bool isDuplicateFollowerExport(
     List<ImportedExportFile> files,
     List<ImportSnapshot> history,
   ) {
+    final selected = files.where((file) => file.isFollowers).toList();
+    if (selected.isEmpty) return false;
+    final hashes = selected.map((file) => file.fingerprint).toSet();
+    if (hashes.length != selected.length) return true;
+    final users = {for (final file in selected) ...file.users};
+    return history.any((snapshot) {
+      if (!snapshot.followersImported) return false;
+      final previous = snapshot.files
+          ?.where((file) => file.isFollowers)
+          .toList();
+      if (previous == null) return _sameUsers(snapshot.followers, users);
+      return previous.length == selected.length &&
+          previous.every((file) => hashes.contains(file.fingerprint));
+    });
+  }
+
+  static void _checkDuplicateFollowers(
+    List<ImportedExportFile> files,
+    List<ImportSnapshot> history, {
+    required bool completeExport,
+  }) {
+    final followersFiles = files.where((file) => file.isFollowers).toList();
     final known = {
       for (final snapshot in history)
         for (final file in snapshot.files ?? const <ImportedExportFile>[])
           if (file.isFollowers) file.fingerprint,
     };
-    final followersFiles = files.where((file) => file.isFollowers).toList();
-    for (final file in followersFiles) {
-      if (!known.add(file.fingerprint)) {
-        throw DuplicateFollowerFileException(file.name);
-      }
-    }
-    // Older versions only kept merged profiles, so compare their full list
-    // when the new selection contains a single followers file.
-    if (followersFiles.length == 1) {
-      final file = followersFiles.single;
-      if (history.any(
-        (snapshot) =>
-            snapshot.files == null &&
-            snapshot.followersImported &&
-            _sameUsers(snapshot.followers, file.users),
-      )) {
-        throw DuplicateFollowerFileException(file.name);
-      }
+    // A hand-picked subset of already imported parts must not replace the
+    // complete follower list. ZIP/Drive imports establish the complete set.
+    final repeatedSelection =
+        !completeExport &&
+        followersFiles.isNotEmpty &&
+        followersFiles.every((file) => known.contains(file.fingerprint));
+    if (isDuplicateFollowerExport(files, history) || repeatedSelection) {
+      throw DuplicateFollowerFileException(followersFiles.first.name);
     }
   }
 
@@ -520,6 +574,8 @@ class HistoryService {
   static String _encode(
     (List<ImportSnapshot>, Set<String>, Set<String>) data,
   ) => jsonEncode({
+    'revision':
+        '${DateTime.now().microsecondsSinceEpoch.toRadixString(16)}-${Random.secure().nextInt(0x7fffffff).toRadixString(16)}',
     'snapshots': data.$1.map((s) => s.toJson()).toList(),
     'whitelist': data.$2.toList(),
     'automaticWhitelist': data.$3.toList(),

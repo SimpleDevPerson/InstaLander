@@ -89,6 +89,30 @@ void main() {
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
   test(
+    'a background session bounds network requests independently of folders',
+    () async {
+      var requests = 0;
+      final service = GoogleDriveService(
+        request: (_, _, _) async {
+          requests++;
+          return jsonResponse({'files': []});
+        },
+      );
+      await expectLater(
+        service.withSession(() async {
+          for (var i = 0; i < 300; i++) {
+            await service.listFolder('root');
+          }
+        }, bounded: true),
+        throwsA(isA<DriveFailure>().having((e) => e.code, 'code', 'budget')),
+      );
+      expect(requests, 256);
+      await service.listFolder('root');
+      expect(requests, 257);
+    },
+  );
+
+  test(
     'connect remembers account and folder, never persists access tokens, and disconnect revokes access',
     () async {
       final service = GoogleDriveService(
@@ -166,7 +190,7 @@ void main() {
         request: (uri, token, limit) async {
           expect(
             uri.queryParameters['q'],
-            "'root' in parents and trashed = false",
+            "'root' in parents and trashed = false and name contains 'meta-'",
           );
           if (uri.queryParameters['pageToken'] != null) {
             return jsonResponse({
