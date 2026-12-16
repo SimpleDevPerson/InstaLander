@@ -371,5 +371,6 @@
   "driveGuideStartTitle": "Start your export to Drive",
   "driveGuideStartDescription": "Check your account, destination and schedule, then start the export. Confirm with your password if Instagram asks. Wait for Meta to finish the transfer: the files may not appear in Google Drive immediately.",
   "driveGuideImportTitle": "Connect Drive to InstaLander",
-  "driveGuideImportDescription": "Return to InstaLander and open Settings → Google Drive. Connect the same Google account and import the available export. You can then enable automatic importing and choose how often to check, including while the app is closed. This setting is separate from the export schedule you chose on Instagram."
+  "driveGuideImportDescription": "Return to InstaLander and open Settings → Google Drive. Connect the same Google account and import the available export. You can then enable automatic importing and choose how often to check, including while the app is closed. This setting is separate from the export schedule you chose on Instagram.",
+  "appIconChangeNotice": "The icon changes when you return to your phone’s Home screen."
 }

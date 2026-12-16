@@ -416,6 +416,9 @@ void main() {
       ]) {
         final action = find.text(label);
         await tester.scrollUntilVisible(action, 300);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(action);
+        await tester.pumpAndSettle();
         await tester.tap(action);
         await tester.pumpAndSettle();
         expect(

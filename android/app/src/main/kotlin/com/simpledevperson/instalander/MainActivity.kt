@@ -1,6 +1,5 @@
 package com.simpledevperson.instalander
 
-import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.Manifest
@@ -12,6 +11,18 @@ import io.flutter.plugin.common.MethodChannel
 open class MainActivity : FlutterActivity() {
     private var driveSyncBridge: DriveSyncBridge? = null
     private val googleDrive by lazy { GoogleDriveAuthorization(this) }
+    private var launcherActivityStopped = false
+
+    override fun onStart() {
+        super.onStart()
+        launcherActivityStopped = false
+    }
+
+    override fun onStop() {
+        launcherActivityStopped = true
+        super.onStop()
+        if (!isChangingConfigurations) LauncherIcons.onBackground(applicationContext)
+    }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (!googleDrive.onActivityResult(requestCode, resultCode, data)) {
@@ -181,48 +192,18 @@ open class MainActivity : FlutterActivity() {
                 return@setMethodCallHandler
             }
 
-            val selectedAlias = when (call.arguments) {
-                "original" -> "OriginalIconAlias"
-                "dark" -> "DarkIconAlias"
-                "white" -> "WhiteIconAlias"
-                "glowDark" -> "GlowDarkIconAlias"
-                else -> {
-                    result.error("invalid_icon", "Unknown app icon option", null)
-                    return@setMethodCallHandler
-                }
-            }
             try {
-                val aliases = listOf(selectedAlias) + listOf(
-                    "OriginalIconAlias", "DarkIconAlias", "WhiteIconAlias", "GlowDarkIconAlias",
-                ).filter { it != selectedAlias }
-                val changes = aliases.mapNotNull { alias ->
-                    val component = ComponentName(this, "$packageName.$alias")
-                    val enabled = alias == selectedAlias
-                    val current = packageManager.getComponentEnabledSetting(component)
-                    val wasEnabled = when (current) {
-                        PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> alias == "WhiteIconAlias"
-                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
-                        else -> false
-                    }
-                    if (enabled == wasEnabled) null else component to if (enabled)
-                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                    else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                }
-                // Avoid refreshing the launcher on every app start. On Android
-                // 13+, publish both alias changes together so it sees one icon.
-                if (Build.VERSION.SDK_INT >= 33) {
-                    if (changes.isNotEmpty()) packageManager.setComponentEnabledSettings(changes.map { (component, state) ->
-                        PackageManager.ComponentEnabledSetting(component, state, PackageManager.DONT_KILL_APP)
-                    })
-                } else {
-                    // Enable the replacement before disabling the previous icon.
-                    for ((component, state) in changes) packageManager.setComponentEnabledSetting(
-                        component, state, PackageManager.DONT_KILL_APP,
-                    )
-                }
+                // Do not disable the running launcher component here. Some
+                // launchers stop the task even with DONT_KILL_APP.
+                LauncherIcons.request(applicationContext, call.arguments as? String ?: "")
                 result.success(null)
+                if (launcherActivityStopped && !isChangingConfigurations) {
+                    LauncherIcons.onBackground(applicationContext)
+                }
+            } catch (_: IllegalArgumentException) {
+                result.error("invalid_icon", "Unknown app icon option", null)
             } catch (_: Exception) {
-                result.error("icon_update_failed", "Unable to update launcher icon", null)
+                result.error("icon_update_failed", "Unable to save launcher icon", null)
             }
         }
     }

@@ -1,20 +1,19 @@
-# InstaLander 0.9.8 McConaughey
+# InstaLander 0.9.9 McConaughey
 Alright, alright, alright.
 
-Novità rispetto a 0.9.7 · build 2046.
+Novità rispetto a 0.9.8 · build 2047.
 
-- **Whitelist**: le schede in modalità lista hanno la stessa larghezza della barra di ricerca.
-- Il pulsante di ordinamento della Whitelist e quello del Report contengono il feedback di pressione nei rispettivi bordi arrotondati.
-- **Selettore Timeline**: rimosso l’alone di pressione che alterava il colore dello sfondo e dell’indicatore durante il cambio di scheda. Conservata l’animazione di scorrimento. La correzione si applica anche agli altri selettori One UI condivisi.
-- **Navbar One UI**: proporzioni riviste con icone ravvicinate, dimensioni complessive di circa 290 × 70 dp e indicatore più vicino ai bordi.
-- Aggiunta una grana statica molto tenue all’effetto frosted glass, sopra la sfocatura e sotto le icone, senza interferire con i tocchi.
-- Aggiunti test sui colori effettivamente disegnati dal selettore durante la pressione nei temi chiaro e scuro.
+- **Cambio icona** applicato quando l’app passa in background, dopo che la schermata non è più visibile, per evitare di disattivare l’alias del launcher durante l’uso dell’app.
+- La scelta viene conservata in modo persistente prima dell’aggiornamento degli alias. Gli aggiornamenti interrotti o non applicati possono essere ritentati al successivo passaggio in background.
+- Verifica dello stato degli alias dopo l’aggiornamento, mantenendo una sola variante attiva e conservando la compatibilità con gli alias precedenti.
+- Aggiunta nelle impostazioni una nota che indica di tornare alla Home del telefono per applicare il cambio icona, in italiano, inglese e spagnolo.
+- Sei nuovi test Android per richieste persistenti, cambi rapidi, aggiornamenti interrotti e recupero dello stato del launcher.
 
 ## Download
 
-- InstaLander-0.9.8-universal.apk per tutti i dispositivi supportati.
+- InstaLander-0.9.9-universal.apk per tutti i dispositivi supportati.
 - APK dedicati per ARM64, ARM a 32 bit e x86 a 64 bit.
-- InstaLander-0.9.8.aab per la distribuzione tramite store.
+- InstaLander-0.9.9.aab per la distribuzione tramite store.
 - SHA256SUMS.txt con i checksum dei cinque pacchetti.
 
 Android minimo: 8.0 (API 26).

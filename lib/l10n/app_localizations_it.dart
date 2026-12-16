@@ -1286,4 +1286,8 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get driveGuideImportDescription =>
       'Torna in InstaLander e apri Impostazioni → Google Drive. Collega lo stesso account Google e importa l’esportazione disponibile. Puoi poi attivare l’importazione automatica e scegliere la frequenza dei controlli, anche ad app chiusa. Questa impostazione è separata dalla frequenza di esportazione scelta su Instagram.';
+
+  @override
+  String get appIconChangeNotice =>
+      'Il cambio icona viene applicato quando torni alla schermata Home del telefono.';
 }

@@ -269,6 +269,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         context.l10n.appIcon,
                         Icons.image_outlined,
                       ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Text(
+                          context.l10n.appIconChangeNotice,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ),
                       const SizedBox(height: 8),
                       RadioGroup<AppIconStyle>(
                         groupValue: themeProvider.appIconStyle,
@@ -518,7 +533,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _buildInfoTile(
                         context,
                         context.l10n.version,
-                        '0.9.8',
+                        '0.9.9',
                         Icons.tag,
                         onTap: _onVersionTap,
                       ),
