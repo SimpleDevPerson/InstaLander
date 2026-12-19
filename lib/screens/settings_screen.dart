@@ -23,6 +23,7 @@ import '../widgets/reminder_interval_selector.dart';
 import '../widgets/settings_toggle_tile.dart';
 import 'google_drive_screen.dart';
 import 'onboarding_screen.dart';
+import 'storage_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, this.stateService});
@@ -333,6 +334,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 24),
                       _buildLanguageSection(context, themeProvider),
+                      const SizedBox(height: 24),
+                      _buildSectionHeader(
+                        context,
+                        context.l10n.storageSection,
+                        Icons.storage_outlined,
+                      ),
+                      const SizedBox(height: 8),
+                      Card(
+                        margin: EdgeInsets.zero,
+                        child: ListTile(
+                          key: const ValueKey('storage-settings-entry'),
+                          leading: Icon(
+                            Icons.storage_rounded,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          title: Text(context.l10n.storageTitle),
+                          subtitle: Text(
+                            context.l10n.storageSettingsDescription,
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const StorageScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 24),
                       _buildSectionHeader(
                         context,

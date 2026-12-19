@@ -8,6 +8,20 @@ class ReminderService {
   static bool get supported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  static Future<bool> requestNotificationPermission() async {
+    if (!supported) return false;
+    try {
+      return await _channel.invokeMethod<bool>(
+            'requestNotificationPermission',
+          ) ??
+          false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   static Future<bool> isEnabled() async => supported
       ? await _channel.invokeMethod<bool>('isEnabled') ?? false
       : false;

@@ -61,6 +61,7 @@ class AppStateArchive {
     'google_drive_folder': 'string',
     'google_drive_folder_name': 'string',
     'google_drive_auto_state': 'json',
+    'storage_auto_cleanup': 'bool',
   };
   static const nativeTypes = {
     'monthly_instagram_reminder': {
@@ -328,6 +329,7 @@ class AppStateArchive {
       return;
     }
     final json = decoded as Map;
+    DebugAppState.decodeNames(json['historicalFollowers'] ?? []);
     final whitelist = DebugAppState.decodeNames(json['whitelist']);
     final automatic = DebugAppState.decodeNames(
       json['automaticWhitelist'] ?? [],
@@ -379,6 +381,11 @@ class AppStateService {
   static final instance = AppStateService();
   static const _journalName = '.instalander-state-restore';
   static const _resetName = '.instalander-state-reset';
+  static bool hasPendingTransfer(String path) =>
+      FileSystemEntity.typeSync('$path/$_journalName', followLinks: false) !=
+          FileSystemEntityType.notFound ||
+      FileSystemEntity.typeSync('$path/$_resetName', followLinks: false) !=
+          FileSystemEntityType.notFound;
   final String? path;
   final MethodChannel _native;
   Future<String> get _path async =>

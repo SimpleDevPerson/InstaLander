@@ -127,6 +127,7 @@ internal object DriveSyncState {
 
     fun clear(context: Context) {
         revision++
+        DriveUpdateNotification.cancel(context)
         prefs(context).edit().clear().commit()
         context.getSystemService(JobScheduler::class.java).cancel(JOB)
     }
@@ -234,6 +235,10 @@ internal class DriveSyncBridge(
                         result.success(DriveSyncState.state(context))
                     }
                     "clear" -> { DriveSyncState.clear(context); result.success(null) }
+                    "notifyUpdated" -> {
+                        DriveUpdateNotification.show(context, (call.arguments as? Number)?.toInt() ?: 0)
+                        result.success(null)
+                    }
                     "claim" -> result.success(DriveSyncState.claim(context, this, call.arguments == true))
                     "valid" -> result.success(DriveSyncState.valid(context, this, call.argument<String>("token"), call.argument<String>("email")))
                     "release" -> { DriveSyncState.release(this); result.success(null) }

@@ -11,6 +11,7 @@ import '../l10n/app_strings.dart';
 import '../models/import_snapshot.dart';
 import '../models/user.dart';
 import '../models/username_change.dart';
+import 'app_state_service.dart';
 import 'data_service.dart';
 import 'history_store.dart';
 
@@ -58,6 +59,88 @@ class HistoryService {
     if (!await file.exists()) return [];
     final content = await file.readAsString();
     return compute(_decode, content);
+  }
+
+  static Future<int> cleanupCandidateCount(
+    DateTime cutoff, {
+    String? path,
+  }) async {
+    path ??= (await getApplicationDocumentsDirectory()).path;
+    return compute(_cleanupPreview, (path, cutoff));
+  }
+
+  static int _cleanupPreview((String, DateTime) request) {
+    final file = File('${request.$1}/$fileName');
+    if (!file.existsSync()) return 0;
+    final raw = jsonDecode(file.readAsStringSync())['snapshots'] as List;
+    return raw.length - _retainedIndices(raw, request.$2).length;
+  }
+
+  static List<int> _retainedIndices(List snapshots, DateTime cutoff) {
+    if (snapshots.isEmpty) return [];
+    final keep = <int>{snapshots.length - 1};
+    final followers = <int>[];
+    for (var i = 0; i < snapshots.length; i++) {
+      if (!DateTime.parse(snapshots[i]['date'] as String).isBefore(cutoff)) {
+        keep.add(i);
+      }
+      if (snapshots[i]['followersImported'] == true) followers.add(i);
+    }
+    keep.addAll(followers.reversed.take(2));
+    if (followers.isEmpty && snapshots.length > 1) {
+      keep.add(snapshots.length - 2);
+    }
+    final first = keep.reduce(min);
+    final baseline = followers.where((index) => index < first).lastOrNull;
+    if (baseline != null &&
+        !DateTime.parse(snapshots[first]['date'] as String).isBefore(cutoff)) {
+      keep.add(baseline);
+    }
+    return keep.toList()..sort();
+  }
+
+  /// Never touches external exports. Keep current data, comparison boundaries,
+  /// confirmed renames and historical follower membership used by the report.
+  static Future<int> pruneHistory(DateTime cutoff, {String? path}) async {
+    path ??= (await getApplicationDocumentsDirectory()).path;
+    var removed = 0;
+    await write(() async {
+      removed = await compute(_pruneHistory, (path!, cutoff));
+    });
+    return removed;
+  }
+
+  static int _pruneHistory((String, DateTime) request) {
+    if (AppStateService.hasPendingTransfer(request.$1)) {
+      throw StateError('State recovery pending');
+    }
+    final file = File('${request.$1}/$fileName');
+    if (!file.existsSync()) return 0;
+    final state = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    final raw = state['snapshots'] as List;
+    final indices = _retainedIndices(raw, request.$2);
+    final removed = raw.length - indices.length;
+    if (removed == 0) return 0;
+    final keep = indices.toSet();
+    final historical = Set<String>.from(
+      state['historicalFollowers'] as List? ?? [],
+    );
+    for (var i = 0; i < raw.length; i++) {
+      if (keep.contains(i)) continue;
+      for (final user in raw[i]['followers'] as List) {
+        historical.add(user['username'] as String);
+      }
+    }
+    final whitelist = HistoryStore.whitelistSync(file, state);
+    state['whitelist'] = whitelist['whitelist'];
+    state['automaticWhitelist'] = whitelist['automaticWhitelist'];
+    final retained = [for (final index in indices) raw[index]];
+    retained.first['checkpoint'] = true;
+    state['snapshots'] = retained;
+    state['historicalFollowers'] = historical.toList();
+    state['revision'] = _newRevision();
+    HistoryStore.atomicWriteSync(file, state);
+    return removed;
   }
 
   static List<ImportSnapshot> _decode(String content) =>
@@ -140,6 +223,19 @@ class HistoryService {
         final following = <String, InstagramUser>{};
         var hasFollowers = false;
         var hasFollowing = false;
+        if (original.checkpoint && previous == null) {
+          final sources = original.files ?? const <ImportedExportFile>[];
+          if (original.hasFollowing &&
+              !sources.any((file) => !file.isFollowers)) {
+            following.addAll(original.following);
+            hasFollowing = true;
+          }
+          if (original.hasFollowers &&
+              !sources.any((file) => file.isFollowers)) {
+            followers.addAll(original.followers);
+            hasFollowers = true;
+          }
+        }
         if (files != null) {
           for (final file in files) {
             (file.isFollowers ? followers : following).addAll(file.users);
@@ -147,8 +243,8 @@ class HistoryService {
             hasFollowing |= !file.isFollowers;
           }
         } else {
-          hasFollowers = original.followersImported;
-          hasFollowing =
+          hasFollowers |= original.followersImported;
+          hasFollowing |=
               original.followingImported ||
               (original.hasFollowing &&
                   !(originalPrevious?.hasFollowing ?? false)) ||
@@ -164,6 +260,8 @@ class HistoryService {
 
         if (hasFollowers || hasFollowing) {
           final changes = <String, String>{
+            if (original.checkpoint && previous == null)
+              ...original.usernameChanges,
             if (hasFollowers && previous != null)
               for (final change in original.usernameChanges.entries)
                 if (!followers.containsKey(change.key) &&
@@ -184,6 +282,7 @@ class HistoryService {
               fromGoogleDrive: original.fromGoogleDrive,
               driveExportId: original.driveExportId,
               estimatedDate: original.estimatedDate,
+              checkpoint: original.checkpoint,
               followersImported: hasFollowers,
               followingImported: hasFollowing,
               hasFollowers: hasFollowers || (previous?.hasFollowers ?? false),
@@ -441,6 +540,9 @@ class HistoryService {
                   !whitelist.contains(name),
             )
             .toSet();
+        candidates.removeAll(
+          Set<String>.from(saved?['historicalFollowers'] as List? ?? []),
+        );
         // A detected unfollow stays in the report on later imports too.
         for (final snapshot in history.reversed) {
           if (candidates.isEmpty) break;
@@ -454,15 +556,30 @@ class HistoryService {
       throw StateError('Import cancelled');
     }
     history.add(next);
-    await _save(state, (history, whitelist, automatic));
+    await _save(state, (
+      history,
+      whitelist,
+      automatic,
+    ), historicalFollowers: restartHistory ? <String>{} : null);
   }
 
   static Future<void> _save(
     File state,
-    (List<ImportSnapshot>, Set<String>, Set<String>) data,
-  ) async {
+    (List<ImportSnapshot>, Set<String>, Set<String>) data, {
+    Set<String>? historicalFollowers,
+  }) async {
+    historicalFollowers ??= await state.exists()
+        ? Set<String>.from(
+            (await compute(_readWhitelist, state.path))['historicalFollowers']
+                    as List? ??
+                [],
+          )
+        : <String>{};
     final pending = File('${state.path}.tmp');
-    await pending.writeAsString(await compute(_encode, data), flush: true);
+    await pending.writeAsString(
+      await compute(_encode, (data.$1, data.$2, data.$3, historicalFollowers)),
+      flush: true,
+    );
     // The state is authoritative; legacy raw JSONs remain untouched.
     await pending.rename(state.path);
   }
@@ -479,8 +596,14 @@ class HistoryService {
     );
   }
 
-  static Map<String, dynamic> _readWhitelist(String path) =>
-      HistoryStore.whitelistSync(File(path));
+  static Map<String, dynamic> _readWhitelist(String path) {
+    final history = File(path);
+    final current = HistoryStore.currentSync(history);
+    return {
+      ...HistoryStore.whitelistSync(history, current),
+      'historicalFollowers': current['historicalFollowers'] ?? [],
+    };
+  }
 
   static Future<List<ImportedExportFile>> prepareFiles(
     Map<String, List<int>> files,
@@ -572,14 +695,17 @@ class HistoryService {
       );
 
   static String _encode(
-    (List<ImportSnapshot>, Set<String>, Set<String>) data,
+    (List<ImportSnapshot>, Set<String>, Set<String>, Set<String>) data,
   ) => jsonEncode({
-    'revision':
-        '${DateTime.now().microsecondsSinceEpoch.toRadixString(16)}-${Random.secure().nextInt(0x7fffffff).toRadixString(16)}',
+    'revision': _newRevision(),
     'snapshots': data.$1.map((s) => s.toJson()).toList(),
     'whitelist': data.$2.toList(),
     'automaticWhitelist': data.$3.toList(),
+    if (data.$4.isNotEmpty) 'historicalFollowers': data.$4.toList(),
   });
+
+  static String _newRevision() =>
+      '${DateTime.now().microsecondsSinceEpoch.toRadixString(16)}-${Random.secure().nextInt(0x7fffffff).toRadixString(16)}';
 
   static DateTime _day(DateTime date) =>
       DateTime(date.year, date.month, date.day);

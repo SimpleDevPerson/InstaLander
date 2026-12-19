@@ -21,6 +21,7 @@ import '../services/ads_service.dart';
 import '../services/data_service.dart';
 import '../services/drive_auto_import_service.dart';
 import '../services/history_service.dart';
+import '../services/storage_cleanup_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ad_placement.dart';
 import '../widgets/archive_import_mode_dialog.dart';
@@ -31,6 +32,7 @@ import '../widgets/instagram_export_notice.dart';
 import '../widgets/native_ad_card.dart';
 import '../widgets/setup_panel.dart';
 import '../widgets/stats_counter.dart';
+import '../widgets/storage_cleanup.dart';
 import '../widgets/user_card.dart';
 import '../widgets/username_changes_dialog.dart';
 import 'google_drive_screen.dart';
@@ -116,7 +118,13 @@ class _MainScreenState extends State<MainScreen>
     if (mounted && app.recoveredStateOnStartup) {
       await context.read<ThemeProvider>().reloadPreferences();
     }
-    if (mounted) await _syncDrive();
+    if (mounted) {
+      if ((await DriveAutoImportService.instance.settings()).enabled &&
+          mounted) {
+        await DriveAutoImportService.instance.requestUpdatePermission();
+      }
+      if (mounted) await _syncDrive();
+    }
   }
 
   @override
@@ -137,6 +145,41 @@ class _MainScreenState extends State<MainScreen>
       // Automatic failures remain visible in Drive settings; app use continues.
     } finally {
       _driveChecking = false;
+      await _checkStorage();
+    }
+  }
+
+  bool _storageChecking = false;
+  bool get _storagePromptVisible {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return mounted &&
+        ModalRoute.of(context)?.isCurrent == true &&
+        (lifecycle == null || lifecycle == AppLifecycleState.resumed);
+  }
+
+  Future<void> _checkStorage() async {
+    if (!_storagePromptVisible || _storageChecking) {
+      return;
+    }
+    final app = context.read<AppProvider>();
+    if (app.isLoading || !app.hasData || app.shouldShowOnboarding) return;
+    _storageChecking = true;
+    try {
+      final service = StorageCleanupService.instance;
+      if (await service.automaticEnabled()) {
+        if (await service.runAutomatic()) await app.refreshImportedData();
+        return;
+      }
+      final assessment = await service.promptAssessment();
+      if (assessment == null || !_storagePromptVisible || app.isLoading) {
+        return;
+      }
+      await service.markPromptShown();
+      if (mounted) await showStorageCleanupDialog(context, assessment);
+    } on Exception catch (error) {
+      debugPrint('Storage check deferred: $error');
+    } finally {
+      _storageChecking = false;
     }
   }
 
@@ -174,6 +217,11 @@ class _MainScreenState extends State<MainScreen>
   Widget build(BuildContext context) {
     return Consumer<AppProvider>(
       builder: (context, provider, child) {
+        if (!provider.isLoading && provider.hasData) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) unawaited(_checkStorage());
+          });
+        }
         if (provider.shouldShowOnboarding) {
           return OnboardingScreen(
             onComplete: () async {

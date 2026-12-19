@@ -372,5 +372,55 @@
   "driveGuideStartDescription": "Revisa la cuenta, el destino y la frecuencia e inicia la exportación. Confirma con tu contraseña si Instagram lo solicita. Espera a que Meta complete la transferencia: los archivos pueden tardar en aparecer en Google Drive.",
   "driveGuideImportTitle": "Conecta Drive a InstaLander",
   "driveGuideImportDescription": "Vuelve a InstaLander y abre Ajustes → Google Drive. Conecta la misma cuenta de Google e importa la exportación disponible. Después puedes activar la importación automática y elegir la frecuencia de comprobación, incluso con la app cerrada. Este ajuste es independiente de la frecuencia de exportación elegida en Instagram.",
-  "appIconChangeNotice": "El icono cambia cuando vuelves a la pantalla de inicio del teléfono."
+  "appIconChangeNotice": "El icono cambia cuando vuelves a la pantalla de inicio del teléfono.",
+  "storageTitle": "Almacenamiento e historial",
+  "storageHighTitle": "Libera espacio en la app",
+  "storageUsage": "Los datos del informe y la cronología ocupan {size} MB.",
+  "storageCleanupDescription": "Importaciones de hace más de 12 meses que se pueden eliminar: {count}. Se conservarán las últimas dos importaciones de seguidores, los datos de comparación, el informe actual y la lista blanca. No se modificarán los archivos originales del teléfono ni de Google Drive.",
+  "storageNothingOld": "No hay importaciones antiguas que eliminar. Siempre se conservan el informe actual y las últimas dos importaciones.",
+  "storageAutomatic": "Limpieza automática del historial",
+  "storageAutomaticDescription": "Al abrir la app o después de importar, si los datos superan los 50 MB, elimina el historial de hace más de 12 meses. Conserva el informe, la lista blanca y las últimas dos importaciones de seguidores.",
+  "storageCleanAction": "Limpiar datos antiguos",
+  "storageSave": "Guardar",
+  "storageCleaned": "Limpieza completada. Importaciones eliminadas: {count}.",
+  "storageCleanupError": "No se pudo completar la limpieza. Inténtalo más tarde.",
+  "@storageUsage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@storageCleanupDescription": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@storageCleaned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storageSection": "Almacenamiento",
+  "storageSettingsDescription": "Gestiona archivos importados, caché e imágenes temporales.",
+  "storageDiskTotal": "Archivos y caché en este dispositivo",
+  "storageFiles": "Archivos importados",
+  "storageFilesDescription": "Exportaciones cargadas e historial del informe. Se conservan la lista blanca y los ajustes.",
+  "storageDeleteFiles": "Eliminar archivos importados",
+  "storageDeleteFilesConfirmation": "Se eliminarán los datos importados y el historial de la cronología. Importa una exportación para crear el informe de nuevo. Se pausará la sincronización automática de Drive. Se conservarán la lista blanca, los ajustes y los archivos originales del teléfono y de Google Drive.",
+  "storageCache": "Caché de datos",
+  "storageCacheDescription": "Datos temporales que aceleran la carga del informe. Se pueden recrear sin perder el historial.",
+  "storageClearCache": "Vaciar caché",
+  "storagePhotos": "Vistas previas e imágenes",
+  "storagePhotosDescription": "Fotos de perfil e imágenes de la interfaz guardadas temporalmente en memoria. Eliminarlas no afecta a los seguidores ni a los archivos importados.",
+  "storageClearPhotos": "Eliminar vistas previas",
+  "storageMemoryBadge": "RAM",
+  "storageScopeNote": "El total incluye archivos importados y caché de datos, no la instalación de la app. Las imágenes son una caché temporal en RAM y se cuentan por separado.",
+  "storageMaintenance": "Mantenimiento",
+  "storageOldDataDescription": "Conserva los últimos 12 meses y los datos necesarios para comparar.",
+  "storageCategoryCleared": "Categoría vaciada."
 }

@@ -56,3 +56,44 @@ proseguire. La sessione limita inoltre le richieste HTTP e il tempo di rete,
 riutilizza le connessioni e mantiene le verifiche di stabilità prima e dopo il
 download. Gli upload ancora in corso e i possibili cambi di nome richiedono
 rispettivamente un nuovo controllo o la conferma manuale.
+
+## Spazio occupato e pulizia
+
+L'app controlla i propri dati di report e Timeline all'apertura e dopo gli
+aggiornamenti. Oltre 50 MiB, se esistono importazioni vecchie eliminabili, propone
+la pulizia al massimo una volta a settimana. La pulizia automatica è disattivata
+per impostazione iniziale e si può attivare nel popup o nelle impostazioni.
+Riutilizza i controlli già esistenti, senza aggiungere servizi permanenti.
+
+Vengono conservati gli ultimi 12 mesi, le ultime due importazioni dei follower,
+l'ultimo stato completo e un eventuale punto di partenza per il confronto.
+Il primo snapshot conservato è un `checkpoint`: mantiene anche gli elenchi
+ereditati da importazioni eliminate, necessari per ricostruire correttamente i
+dati se l'utente rimuove successivamente un file dalla Timeline.
+
+`historicalFollowers` conserva il solo insieme dei nomi già presenti tra i
+follower nelle importazioni eliminate. Serve a evitare che una futura importazione
+classifichi un vecchio unfollow come un profilo che non ha mai seguito l'utente.
+Non contiene ulteriori snapshot o timestamp. La whitelist e le sue esclusioni
+automatiche vengono conservate. La pulizia avviene sotto il lock condiviso e non
+tocca esportazioni esterne, cartelle Drive o journal di ripristino.
+
+Una notifica nativa segnala le importazioni Drive riuscite, anche quando il
+controllo termina in attesa di altre esportazioni. Non viene inviata per controlli
+senza aggiornamenti, importazioni annullate o fallite. Il permesso viene richiesto
+in primo piano; il suo rifiuto non impedisce l'importazione.
+
+
+La schermata «Spazio e cronologia», nella sezione dedicata delle impostazioni,
+mostra separatamente i file importati, la cache derivata su disco e le immagini
+in memoria. Il totale dei file non include il pacchetto di installazione dell'app
+né la RAM. La cache delle immagini comprende i byte delle foto profilo conservati
+dal servizio e le immagini decodificate nella cache Flutter.
+
+La cancellazione delle immagini invalida anche le anteprime già montate e le
+richieste pendenti, evitando che la cache si ripopoli subito. La cache dei dati è
+ricostruibile e può essere cancellata indipendentemente dallo storico.
+La rimozione completa dei file importati richiede conferma, sospende la
+sincronizzazione Drive e conserva impostazioni e whitelist. Le sorgenti legacy
+vengono rimosse prima della cronologia, così un'interruzione non può farle
+ricomparire come dati importati all'avvio successivo.

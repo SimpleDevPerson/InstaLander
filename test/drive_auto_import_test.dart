@@ -220,6 +220,10 @@ void main() {
       clock = clock.add(const Duration(minutes: 20));
       final second = await service.run(force: true, background: true);
       expect(second.imported, 1);
+      expect(
+        calls.where((call) => call.method == 'notifyUpdated').single.arguments,
+        1,
+      );
       final history = await HistoryService.load(path: directory.path);
       expect(history, hasLength(2));
       expect(history.last.following.keys, ['kept', 'lost']);
@@ -233,6 +237,10 @@ void main() {
       );
       await service.run(force: true);
       expect(downloads, 1);
+      expect(
+        calls.where((call) => call.method == 'notifyUpdated'),
+        hasLength(1),
+      );
       expect(active, isFalse);
     },
   );
@@ -275,6 +283,7 @@ void main() {
       await service.run(force: true);
       clock = clock.add(const Duration(minutes: 20));
       expect((await service.run(force: true)).imported, 0);
+      expect(calls.where((call) => call.method == 'notifyUpdated'), isEmpty);
       await service.run(force: true);
       expect(downloads, 1);
       expect(await HistoryService.load(path: directory.path), hasLength(1));

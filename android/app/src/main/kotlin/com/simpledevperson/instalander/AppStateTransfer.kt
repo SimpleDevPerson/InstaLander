@@ -26,6 +26,7 @@ internal object AppStateTransfer {
         FollowerTracking.setEnabled(context, false)
         MonthlyReminder.setEnabled(context, false)
         DebugNotifications.cancel(context)
+        DriveUpdateNotification.cancel(context)
     }
 
     private fun restore(context: Context, values: Map<*, *>) {

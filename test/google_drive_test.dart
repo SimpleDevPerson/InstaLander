@@ -70,6 +70,7 @@ class DriveImportProvider extends AppProvider {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('com.simpledevperson.instalander/google_drive');
+  const reminders = MethodChannel('com.simpledevperson.instalander/reminders');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final nativeCalls = <MethodCall>[];
@@ -80,13 +81,17 @@ void main() {
     });
     nativeCalls.clear();
     authorizations = 0;
+    messenger.setMockMethodCallHandler(reminders, (_) async => true);
     messenger.setMockMethodCallHandler(channel, (call) async {
       nativeCalls.add(call);
       if (call.method == 'authorize') return 'token-${++authorizations}';
       return null;
     });
   });
-  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  tearDown(() {
+    messenger.setMockMethodCallHandler(channel, null);
+    messenger.setMockMethodCallHandler(reminders, null);
+  });
 
   test(
     'a background session bounds network requests independently of folders',
@@ -567,6 +572,56 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  test('manual Drive imports notify only after a committed update', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'drive-notification-',
+    );
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    const sync = MethodChannel('com.simpledevperson.instalander/drive_sync');
+    final notifications = <Object?>[];
+    messenger.setMockMethodCallHandler(paths, (_) async => directory.path);
+    messenger.setMockMethodCallHandler(sync, (call) async {
+      if (call.method == 'notifyUpdated') notifications.add(call.arguments);
+      return null;
+    });
+    addTearDown(() async {
+      messenger.setMockMethodCallHandler(paths, null);
+      messenger.setMockMethodCallHandler(sync, null);
+      await directory.delete(recursive: true);
+    });
+    final app = AppProvider();
+    addTearDown(app.dispose);
+    final initial = {
+      'followers_1.json': profiles(['old']),
+      'following.json': profiles(['old']),
+    };
+    await app.loadDriveFiles(
+      initial,
+      exportDate: DateTime(2026, 1, 1),
+      mode: ArchiveImportMode.all,
+    );
+    expect(notifications, [1]);
+    await app.loadDriveFiles(
+      {
+        'followers_1.json': profiles(['new']),
+      },
+      exportDate: DateTime(2026, 1, 2),
+      mode: ArchiveImportMode.followersOnly,
+      resolveUsernameChanges: (_) async => null,
+    );
+    expect(notifications, [1]);
+    expect(app.followers.keys, ['old']);
+    await expectLater(
+      app.loadDriveFiles(
+        initial,
+        exportDate: DateTime(2026, 1, 3),
+        mode: ArchiveImportMode.all,
+      ),
+      throwsA(isA<DuplicateFollowerFileException>()),
+    );
+    expect(notifications, [1]);
+  });
 
   testWidgets('Drive remains scrollable on a narrow screen with large text', (
     tester,

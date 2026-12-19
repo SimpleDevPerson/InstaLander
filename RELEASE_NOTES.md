@@ -1,22 +1,22 @@
-# InstaLander 0.9.10 McConaughey
+# InstaLander 0.9.11 McConaughey
 Alright, alright, alright.
 
-Novità rispetto a 0.9.9 · build 2048.
+Novità rispetto a 0.9.10 · build 2049.
 
-- **Persistenza e reset:** la cancellazione dei dati ha precedenza sul recupero di un ripristino interrotto, evitando che dati eliminati ricompaiano all’avvio successivo.
-- **Whitelist:** modifiche applicate ai dati persistiti più recenti, per preservare gli aggiornamenti concorrenti della sincronizzazione. Salvataggio separato dalla cronologia completa e incluso nei backup.
-- **Importazioni multipart:** accettate le nuove esportazioni con singole parti invariate, mantenendo i controlli contro duplicati completi e selezioni JSON incomplete.
-- **Google Drive:** scansioni automatiche limitate, avanzamento tra le cartelle con un cursore, ricerca mirata delle esportazioni Meta e riuso delle connessioni.
-- **Prestazioni e memoria:** cache dello stato corrente, limiti per le importazioni JSON/ZIP, cache delle foto con espulsione dei dati meno recenti e scadenza dei conteggi follower. Spostate altre operazioni pesanti fuori dall’interfaccia.
-- **Android:** corretta la configurazione degli splash per le diverse versioni di Android e mantenute disponibili tutte le lingue delle notifiche nelle installazioni da Play Store.
-- Logo dell’icona impostato al **64%**. Rimossi codice, risorse e una dipendenza inutilizzati; versione nelle impostazioni ricavata dall’app installata.
-- Verifica completata con **213 test Flutter e 6 test Android** superati; analisi Flutter e lint Android senza errori.
+- **Notifiche Google Drive:** una notifica segnala gli aggiornamenti riusciti del report, sia automatici sia manuali. Nessuna notifica per controlli senza nuovi dati, importazioni annullate o duplicati.
+- **Spazio e cronologia:** nuova sezione dedicata nelle impostazioni e schermata con riepilogo grafico dello spazio occupato. File importati, cache dei dati e immagini temporanee in RAM sono mostrati separatamente e possono essere puliti in modo indipendente.
+- La cancellazione completa dei file importati richiede conferma, sospende la sincronizzazione automatica Drive e conserva whitelist e impostazioni. Le esportazioni originali sul telefono e su Google Drive non vengono modificate.
+- **Pulizia dello storico:** oltre 50 MB di dati, se esistono importazioni vecchie eliminabili, l’app propone una pulizia. Vengono conservati gli ultimi 12 mesi, le ultime due importazioni dei follower e i dati necessari al report e ai confronti.
+- Pulizia automatica facoltativa, attivabile nel popup o nella nuova schermata. Gli avvisi vengono distanziati e non viene aggiunto un servizio permanente in background.
+- Conservate le informazioni necessarie per riconoscere vecchi unfollow e cambi di nome dopo la pulizia; aggiornati anche backup e recupero dei dati.
+- Interfaccia e notifiche disponibili in italiano, inglese e spagnolo. Verificato il layout della nuova schermata anche con testo ingrandito.
+- **229 test Flutter e 6 test Android** superati; analisi Flutter e lint Android senza errori.
 
 ## Download
 
-- InstaLander-0.9.10-universal.apk per tutti i dispositivi supportati.
+- InstaLander-0.9.11-universal.apk per tutti i dispositivi supportati.
 - APK dedicati per ARM64, ARM a 32 bit e x86 a 64 bit.
-- InstaLander-0.9.10.aab per la distribuzione tramite store.
+- InstaLander-0.9.11.aab per la distribuzione tramite store.
 - SHA256SUMS.txt con i checksum dei cinque pacchetti.
 
 Android minimo: 8.0 (API 26).

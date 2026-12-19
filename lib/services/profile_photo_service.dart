@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:html/parser.dart' as html;
 
@@ -35,6 +36,9 @@ class ProfilePhotoService {
   final int maxCacheBytes;
   int _cachedBytes = 0;
   int _generation = 0;
+  final ValueNotifier<int> cacheRevision = ValueNotifier(0);
+  int get cachedBytes => _cachedBytes;
+  int get cachedPhotoCount => _photos.length;
   final _photos = <String, Uint8List>{};
   final _followerCounts = <String, ({int count, DateTime at})>{};
   final _misses = <String, DateTime>{};
@@ -54,6 +58,7 @@ class ProfilePhotoService {
     _followerCounts.clear();
     _misses.clear();
     _cachedBytes = 0;
+    cacheRevision.value++;
   }
 
   void clearFollowerCounts() => _followerCounts.clear();

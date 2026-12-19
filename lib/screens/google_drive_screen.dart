@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
 import '../models/import_snapshot.dart';
 import '../providers/app_provider.dart';
+import '../services/drive_auto_import_service.dart';
 import '../services/google_drive_service.dart';
 import '../services/history_service.dart';
 import '../theme/app_theme.dart';
@@ -156,6 +157,8 @@ class _GoogleDriveScreenState extends State<GoogleDriveScreen> {
           cancelText: context.l10n.cancel,
         );
     if (date == null || !mounted) return;
+    await DriveAutoImportService.instance.requestUpdatePermission();
+    if (!mounted) return;
     var cancelled = false;
     await app.loadDriveFiles(
       export.files,

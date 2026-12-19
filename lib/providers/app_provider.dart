@@ -10,12 +10,14 @@ import '../models/username_change.dart';
 import '../services/app_state_service.dart';
 import '../services/data_service.dart';
 import '../services/debug_data_service.dart';
+import '../services/drive_auto_import_service.dart';
 import '../services/follower_tracking_service.dart';
 import '../services/google_drive_service.dart';
 import '../services/history_service.dart';
 import '../services/profile_launcher.dart';
 import '../services/profile_photo_service.dart';
 import '../services/reminder_service.dart';
+import '../services/storage_cleanup_service.dart';
 
 class AppProvider extends ChangeNotifier {
   static const String _viewedProfilesKey = 'viewed_profiles';
@@ -358,15 +360,25 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> _runImport(
     Future<void> Function() action,
-    String Function(String) errorMessage,
-  ) async {
+    String Function(String) errorMessage, {
+    bool fromDrive = false,
+  }) async {
     _setLoading(true);
     _errorMessage = null;
     _dataGeneration++;
     try {
+      final before = fromDrive ? await DataService.dataRevision() : null;
       await action();
+      final driveImported =
+          fromDrive && before != await DataService.dataRevision();
+      try {
+        await StorageCleanupService.instance.runAutomatic(force: true);
+      } on Exception catch (error) {
+        debugPrint('Automatic storage cleanup deferred: $error');
+      }
       await _loadSavedFiles();
       ProfilePhotoService.instance.clearFollowerCounts();
+      if (driveImported) await DriveAutoImportService.instance.notifyUpdated(1);
     } on DuplicateFollowerFileException {
       rethrow;
     } catch (error) {
@@ -416,6 +428,9 @@ class AppProvider extends ChangeNotifier {
     if (generation != _dataGeneration || revision != after) {
       return _loadSavedFiles(onlyIfChanged: onlyIfChanged);
     }
+    if (_loadedRevision != revision) {
+      StorageCleanupService.instance.dataChanged();
+    }
     _loadedRevision = revision;
     _clearDebugData();
     _hasFollowersFile = snapshot.hasFollowersFile;
@@ -440,24 +455,62 @@ class AppProvider extends ChangeNotifier {
     required ArchiveImportMode mode,
     String? driveExportId,
     ResolveUsernameChanges? resolveUsernameChanges,
-  }) => _runImport(() async {
-    final selected = Map<String, List<int>>.of(files);
-    if (mode == ArchiveImportMode.followersOnly) {
-      selected.removeWhere(
-        (name, _) => !name.toLowerCase().startsWith('followers'),
+  }) => _runImport(
+    () async {
+      final selected = Map<String, List<int>>.of(files);
+      if (mode == ArchiveImportMode.followersOnly) {
+        selected.removeWhere(
+          (name, _) => !name.toLowerCase().startsWith('followers'),
+        );
+      }
+      await HistoryService.importFiles(
+        selected,
+        date: exportDate,
+        fromGoogleDrive: true,
+        driveExportId: driveExportId,
+        restartHistory: mode == ArchiveImportMode.restart,
+        completeExport: true,
+        autoWhitelistOnImport: _autoWhitelistOnImport,
+        resolveUsernameChanges: resolveUsernameChanges,
       );
+    },
+    AppStrings.current.loadFilesError,
+    fromDrive: true,
+  );
+
+  Future<StorageCleanupResult> cleanOldData() async {
+    _setLoading(true);
+    _dataGeneration++;
+    try {
+      await _pendingWhitelist;
+      final result = await StorageCleanupService.instance.clean();
+      await _loadSavedFiles();
+      return result;
+    } finally {
+      _setLoading(false);
     }
-    await HistoryService.importFiles(
-      selected,
-      date: exportDate,
-      fromGoogleDrive: true,
-      driveExportId: driveExportId,
-      restartHistory: mode == ArchiveImportMode.restart,
-      completeExport: true,
-      autoWhitelistOnImport: _autoWhitelistOnImport,
-      resolveUsernameChanges: resolveUsernameChanges,
-    );
-  }, AppStrings.current.loadFilesError);
+  }
+
+  Future<void> clearImportedData() async {
+    _setLoading(true);
+    _dataGeneration++;
+    try {
+      await _pendingWhitelist;
+      final drive = DriveAutoImportService.instance;
+      final settings = await drive.settings();
+      if (settings.enabled) {
+        await drive.configure(
+          enabled: false,
+          background: settings.background,
+          interval: settings.interval,
+        );
+      }
+      await StorageCleanupService.instance.clearImports();
+      await _loadSavedFiles();
+    } finally {
+      _setLoading(false);
+    }
+  }
 
   Future<void> refreshImportedData() async {
     if (_isLoading) return;

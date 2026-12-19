@@ -1298,4 +1298,107 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get appIconChangeNotice =>
       'El icono cambia cuando vuelves a la pantalla de inicio del teléfono.';
+
+  @override
+  String get storageTitle => 'Almacenamiento e historial';
+
+  @override
+  String get storageHighTitle => 'Libera espacio en la app';
+
+  @override
+  String storageUsage(String size) {
+    return 'Los datos del informe y la cronología ocupan $size MB.';
+  }
+
+  @override
+  String storageCleanupDescription(int count) {
+    return 'Importaciones de hace más de 12 meses que se pueden eliminar: $count. Se conservarán las últimas dos importaciones de seguidores, los datos de comparación, el informe actual y la lista blanca. No se modificarán los archivos originales del teléfono ni de Google Drive.';
+  }
+
+  @override
+  String get storageNothingOld =>
+      'No hay importaciones antiguas que eliminar. Siempre se conservan el informe actual y las últimas dos importaciones.';
+
+  @override
+  String get storageAutomatic => 'Limpieza automática del historial';
+
+  @override
+  String get storageAutomaticDescription =>
+      'Al abrir la app o después de importar, si los datos superan los 50 MB, elimina el historial de hace más de 12 meses. Conserva el informe, la lista blanca y las últimas dos importaciones de seguidores.';
+
+  @override
+  String get storageCleanAction => 'Limpiar datos antiguos';
+
+  @override
+  String get storageSave => 'Guardar';
+
+  @override
+  String storageCleaned(int count) {
+    return 'Limpieza completada. Importaciones eliminadas: $count.';
+  }
+
+  @override
+  String get storageCleanupError =>
+      'No se pudo completar la limpieza. Inténtalo más tarde.';
+
+  @override
+  String get storageSection => 'Almacenamiento';
+
+  @override
+  String get storageSettingsDescription =>
+      'Gestiona archivos importados, caché e imágenes temporales.';
+
+  @override
+  String get storageDiskTotal => 'Archivos y caché en este dispositivo';
+
+  @override
+  String get storageFiles => 'Archivos importados';
+
+  @override
+  String get storageFilesDescription =>
+      'Exportaciones cargadas e historial del informe. Se conservan la lista blanca y los ajustes.';
+
+  @override
+  String get storageDeleteFiles => 'Eliminar archivos importados';
+
+  @override
+  String get storageDeleteFilesConfirmation =>
+      'Se eliminarán los datos importados y el historial de la cronología. Importa una exportación para crear el informe de nuevo. Se pausará la sincronización automática de Drive. Se conservarán la lista blanca, los ajustes y los archivos originales del teléfono y de Google Drive.';
+
+  @override
+  String get storageCache => 'Caché de datos';
+
+  @override
+  String get storageCacheDescription =>
+      'Datos temporales que aceleran la carga del informe. Se pueden recrear sin perder el historial.';
+
+  @override
+  String get storageClearCache => 'Vaciar caché';
+
+  @override
+  String get storagePhotos => 'Vistas previas e imágenes';
+
+  @override
+  String get storagePhotosDescription =>
+      'Fotos de perfil e imágenes de la interfaz guardadas temporalmente en memoria. Eliminarlas no afecta a los seguidores ni a los archivos importados.';
+
+  @override
+  String get storageClearPhotos => 'Eliminar vistas previas';
+
+  @override
+  String get storageMemoryBadge => 'RAM';
+
+  @override
+  String get storageScopeNote =>
+      'El total incluye archivos importados y caché de datos, no la instalación de la app. Las imágenes son una caché temporal en RAM y se cuentan por separado.';
+
+  @override
+  String get storageMaintenance => 'Mantenimiento';
+
+  @override
+  String get storageOldDataDescription =>
+      'Conserva los últimos 12 meses y los datos necesarios para comparar.';
+
+  @override
+  String get storageCategoryCleared => 'Categoría vaciada.';
 }

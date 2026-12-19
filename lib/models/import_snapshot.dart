@@ -67,6 +67,7 @@ class ImportSnapshot {
     this.fromGoogleDrive = false,
     this.driveExportId,
     this.followingImported = false,
+    this.checkpoint = false,
     List<ImportedExportFile>? files,
     Map<String, String> usernameChanges = const {},
   }) : followers = Map.unmodifiable(followers),
@@ -77,6 +78,7 @@ class ImportSnapshot {
   final DateTime date;
   final bool followersImported;
   final bool followingImported;
+  final bool checkpoint;
   final bool hasFollowers;
   final bool hasFollowing;
   final bool estimatedDate;
@@ -95,6 +97,7 @@ class ImportSnapshot {
     'date': date.toIso8601String(),
     'followersImported': followersImported,
     'followingImported': followingImported,
+    if (checkpoint) 'checkpoint': true,
     'hasFollowers': hasFollowers,
     'hasFollowing': hasFollowing,
     'estimatedDate': estimatedDate,
@@ -132,6 +135,7 @@ class ImportSnapshot {
       date: DateTime.parse(json['date'] as String),
       followersImported: json['followersImported'] as bool,
       followingImported: json['followingImported'] as bool? ?? false,
+      checkpoint: json['checkpoint'] as bool? ?? false,
       hasFollowers: json['hasFollowers'] as bool,
       hasFollowing: json['hasFollowing'] as bool,
       estimatedDate: json['estimatedDate'] as bool? ?? false,

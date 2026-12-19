@@ -73,6 +73,7 @@ class _LoadedProfilePhotoState extends State<_LoadedProfilePhoto> {
   void initState() {
     super.initState();
     final photos = ProfilePhotoService.instance;
+    photos.cacheRevision.addListener(_cacheCleared);
     _image = photos.cachedPhoto(widget.username);
     if (_image case final Uint8List image) {
       _loadGlow(image);
@@ -87,6 +88,16 @@ class _LoadedProfilePhotoState extends State<_LoadedProfilePhoto> {
         _loadGlow(image);
       }
     });
+  }
+
+  void _cacheCleared() {
+    _delay?.cancel();
+    if (mounted) {
+      setState(() {
+        _image = null;
+        _glowColor = null;
+      });
+    }
   }
 
   void _loadGlow(Uint8List image) {
@@ -107,6 +118,7 @@ class _LoadedProfilePhotoState extends State<_LoadedProfilePhoto> {
   @override
   void dispose() {
     _delay?.cancel();
+    ProfilePhotoService.instance.cacheRevision.removeListener(_cacheCleared);
     super.dispose();
   }
 

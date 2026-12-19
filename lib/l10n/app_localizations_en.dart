@@ -1281,4 +1281,107 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appIconChangeNotice =>
       'The icon changes when you return to your phone’s Home screen.';
+
+  @override
+  String get storageTitle => 'Storage and history';
+
+  @override
+  String get storageHighTitle => 'Free up app storage';
+
+  @override
+  String storageUsage(String size) {
+    return 'Report and Timeline data use $size MB.';
+  }
+
+  @override
+  String storageCleanupDescription(int count) {
+    return 'Imports older than 12 months that can be removed: $count. The last two follower imports, comparison data, current report and whitelist will be kept. Original files on your phone and Google Drive will not be touched.';
+  }
+
+  @override
+  String get storageNothingOld =>
+      'There are no old imports to remove. The current report and the last two imports are always kept.';
+
+  @override
+  String get storageAutomatic => 'Automatic history cleanup';
+
+  @override
+  String get storageAutomaticDescription =>
+      'When opening the app or after an import, if data exceeds 50 MB, remove history older than 12 months. Keep the report, whitelist and last two follower imports.';
+
+  @override
+  String get storageCleanAction => 'Clean up old data';
+
+  @override
+  String get storageSave => 'Save';
+
+  @override
+  String storageCleaned(int count) {
+    return 'Cleanup complete. Imports removed: $count.';
+  }
+
+  @override
+  String get storageCleanupError =>
+      'Cleanup could not be completed. Try again later.';
+
+  @override
+  String get storageSection => 'Storage';
+
+  @override
+  String get storageSettingsDescription =>
+      'Manage imported files, cache and temporary images.';
+
+  @override
+  String get storageDiskTotal => 'Files and cache on this device';
+
+  @override
+  String get storageFiles => 'Imported files';
+
+  @override
+  String get storageFilesDescription =>
+      'Uploaded exports and report history. Your whitelist and settings are kept.';
+
+  @override
+  String get storageDeleteFiles => 'Delete imported files';
+
+  @override
+  String get storageDeleteFilesConfirmation =>
+      'Imported data and Timeline history will be deleted. Import an export to rebuild the report. Automatic Drive sync will be paused. Your whitelist, settings and original files on your phone and Google Drive will be kept.';
+
+  @override
+  String get storageCache => 'Data cache';
+
+  @override
+  String get storageCacheDescription =>
+      'Temporary data that makes reports load faster. It can be recreated without losing history.';
+
+  @override
+  String get storageClearCache => 'Clear cache';
+
+  @override
+  String get storagePhotos => 'Previews and images';
+
+  @override
+  String get storagePhotosDescription =>
+      'Profile photos and interface images temporarily kept in memory. Clearing them does not affect followers or imported files.';
+
+  @override
+  String get storageClearPhotos => 'Remove previews';
+
+  @override
+  String get storageMemoryBadge => 'RAM';
+
+  @override
+  String get storageScopeNote =>
+      'The total covers imported files and data cache, not the app installation. Images are a temporary RAM cache and are counted separately.';
+
+  @override
+  String get storageMaintenance => 'Maintenance';
+
+  @override
+  String get storageOldDataDescription =>
+      'Keep the last 12 months and the data needed for comparisons.';
+
+  @override
+  String get storageCategoryCleared => 'Category cleared.';
 }

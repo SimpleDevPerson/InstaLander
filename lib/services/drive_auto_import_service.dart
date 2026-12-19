@@ -8,6 +8,8 @@ import '../models/import_snapshot.dart';
 import '../models/username_change.dart';
 import 'google_drive_service.dart';
 import 'history_service.dart';
+import 'reminder_service.dart';
+import 'storage_cleanup_service.dart';
 
 enum DriveSyncInterval { day, week, month }
 
@@ -83,12 +85,35 @@ class DriveAutoImportService {
   }) async {
     await _drive.restore();
     if (enabled && !_drive.connected) throw const DriveFailure('notConnected');
+    if (enabled && !(await settings()).enabled) {
+      await requestUpdatePermission();
+    }
     await _channel.invokeMethod<void>('configure', {
       'enabled': enabled,
       'background': background,
       'interval': interval.name,
       'email': _drive.email,
     });
+  }
+
+  Future<void> notifyUpdated(int imports) async {
+    if (!supported || imports <= 0) return;
+    try {
+      await _channel.invokeMethod<void>('notifyUpdated', imports);
+    } on MissingPluginException {
+      // Other targets and tests do not provide Android notifications.
+    } on PlatformException {
+      // Notification failures must not turn a successful import into an error.
+    }
+  }
+
+  Future<void> requestUpdatePermission() async {
+    if (!supported) return;
+    final preferences = await SharedPreferences.getInstance();
+    const key = 'drive_update_permission_requested';
+    if (preferences.getBool(key) ?? false) return;
+    await preferences.setBool(key, true);
+    await ReminderService.requestNotificationPermission();
   }
 
   Future<DriveSyncResult> run({
@@ -300,7 +325,17 @@ class DriveAutoImportService {
       status = 'error';
     } finally {
       try {
-        if (await valid()) await _channel.invokeMethod<void>('record', status);
+        if (imported > 0) {
+          try {
+            await StorageCleanupService.instance.runAutomatic(force: true);
+          } on Exception catch (error) {
+            debugPrint('Automatic storage cleanup deferred: $error');
+          }
+        }
+        if (await valid()) {
+          await _channel.invokeMethod<void>('record', status);
+          await notifyUpdated(imported);
+        }
       } finally {
         await _channel.invokeMethod<void>('release');
       }

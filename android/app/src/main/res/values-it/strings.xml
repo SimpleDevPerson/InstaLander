@@ -13,4 +13,7 @@
     <string name="invalid_reminder_interval">Scegli 1, 3 o 6 mesi</string>
     <string name="follower_tracking_channel">Tracciamento follower</string>
     <string name="follower_tracking_change">I follower di @%1$s sono diminuiti da %2$s a %3$s. Esporta i tuoi dati per vedere chi non compare più tra i follower.</string>
+    <string name="drive_update_channel">Aggiornamenti Google Drive</string>
+    <string name="drive_update_title">Report aggiornato</string>
+    <string name="drive_update_message">I nuovi dati da Google Drive sono stati importati. Apri InstaLander per vedere il report aggiornato.</string>
 </resources>

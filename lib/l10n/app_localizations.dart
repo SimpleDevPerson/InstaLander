@@ -2331,6 +2331,180 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Il cambio icona viene applicato quando torni alla schermata Home del telefono.'**
   String get appIconChangeNotice;
+
+  /// No description provided for @storageTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Spazio e cronologia'**
+  String get storageTitle;
+
+  /// No description provided for @storageHighTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Libera spazio nell’app'**
+  String get storageHighTitle;
+
+  /// No description provided for @storageUsage.
+  ///
+  /// In it, this message translates to:
+  /// **'I dati di report e Timeline occupano {size} MB.'**
+  String storageUsage(String size);
+
+  /// No description provided for @storageCleanupDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Importazioni più vecchie di 12 mesi eliminabili: {count}. Verranno conservate le ultime due importazioni dei follower, i dati necessari ai confronti, il report attuale e la whitelist. I file originali sul telefono e su Google Drive non verranno toccati.'**
+  String storageCleanupDescription(int count);
+
+  /// No description provided for @storageNothingOld.
+  ///
+  /// In it, this message translates to:
+  /// **'Non ci sono importazioni vecchie eliminabili. Il report attuale e le ultime due importazioni vengono sempre conservati.'**
+  String get storageNothingOld;
+
+  /// No description provided for @storageAutomatic.
+  ///
+  /// In it, this message translates to:
+  /// **'Pulizia automatica della cronologia'**
+  String get storageAutomatic;
+
+  /// No description provided for @storageAutomaticDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'All’apertura o dopo un’importazione, se i dati superano 50 MB, elimina la cronologia più vecchia di 12 mesi. Conserva il report, la whitelist e le ultime due importazioni dei follower.'**
+  String get storageAutomaticDescription;
+
+  /// No description provided for @storageCleanAction.
+  ///
+  /// In it, this message translates to:
+  /// **'Pulisci dati vecchi'**
+  String get storageCleanAction;
+
+  /// No description provided for @storageSave.
+  ///
+  /// In it, this message translates to:
+  /// **'Salva'**
+  String get storageSave;
+
+  /// No description provided for @storageCleaned.
+  ///
+  /// In it, this message translates to:
+  /// **'Pulizia completata. Importazioni eliminate: {count}.'**
+  String storageCleaned(int count);
+
+  /// No description provided for @storageCleanupError.
+  ///
+  /// In it, this message translates to:
+  /// **'Non è stato possibile completare la pulizia. Riprova più tardi.'**
+  String get storageCleanupError;
+
+  /// No description provided for @storageSection.
+  ///
+  /// In it, this message translates to:
+  /// **'Spazio occupato'**
+  String get storageSection;
+
+  /// No description provided for @storageSettingsDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Gestisci file importati, cache e immagini temporanee.'**
+  String get storageSettingsDescription;
+
+  /// No description provided for @storageDiskTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'File e cache sul dispositivo'**
+  String get storageDiskTotal;
+
+  /// No description provided for @storageFiles.
+  ///
+  /// In it, this message translates to:
+  /// **'File importati'**
+  String get storageFiles;
+
+  /// No description provided for @storageFilesDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Esportazioni caricate e cronologia del report. La whitelist e le impostazioni vengono conservate.'**
+  String get storageFilesDescription;
+
+  /// No description provided for @storageDeleteFiles.
+  ///
+  /// In it, this message translates to:
+  /// **'Elimina file importati'**
+  String get storageDeleteFiles;
+
+  /// No description provided for @storageDeleteFilesConfirmation.
+  ///
+  /// In it, this message translates to:
+  /// **'Verranno cancellati i dati importati e la cronologia della Timeline. Per ricreare il report dovrai importare un’esportazione. La sincronizzazione automatica Drive verrà sospesa. Whitelist, impostazioni e file originali sul telefono e su Google Drive saranno conservati.'**
+  String get storageDeleteFilesConfirmation;
+
+  /// No description provided for @storageCache.
+  ///
+  /// In it, this message translates to:
+  /// **'Cache dei dati'**
+  String get storageCache;
+
+  /// No description provided for @storageCacheDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Dati temporanei che velocizzano il caricamento del report. Possono essere ricreati senza perdere la cronologia.'**
+  String get storageCacheDescription;
+
+  /// No description provided for @storageClearCache.
+  ///
+  /// In it, this message translates to:
+  /// **'Svuota cache'**
+  String get storageClearCache;
+
+  /// No description provided for @storagePhotos.
+  ///
+  /// In it, this message translates to:
+  /// **'Anteprime e immagini'**
+  String get storagePhotos;
+
+  /// No description provided for @storagePhotosDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Foto profilo e immagini dell’interfaccia mantenute temporaneamente in memoria. La cancellazione non modifica follower o file importati.'**
+  String get storagePhotosDescription;
+
+  /// No description provided for @storageClearPhotos.
+  ///
+  /// In it, this message translates to:
+  /// **'Rimuovi anteprime'**
+  String get storageClearPhotos;
+
+  /// No description provided for @storageMemoryBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'RAM'**
+  String get storageMemoryBadge;
+
+  /// No description provided for @storageScopeNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Il totale riguarda file importati e cache dei dati, non l’installazione dell’app. Le immagini sono una cache temporanea in RAM e sono conteggiate separatamente.'**
+  String get storageScopeNote;
+
+  /// No description provided for @storageMaintenance.
+  ///
+  /// In it, this message translates to:
+  /// **'Manutenzione'**
+  String get storageMaintenance;
+
+  /// No description provided for @storageOldDataDescription.
+  ///
+  /// In it, this message translates to:
+  /// **'Conserva gli ultimi 12 mesi e i dati necessari ai confronti.'**
+  String get storageOldDataDescription;
+
+  /// No description provided for @storageCategoryCleared.
+  ///
+  /// In it, this message translates to:
+  /// **'Categoria ripulita.'**
+  String get storageCategoryCleared;
 }
 
 class _AppLocalizationsDelegate

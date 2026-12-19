@@ -152,6 +152,7 @@ open class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
             "com.simpledevperson.instalander/reminders").setMethodCallHandler { call, result ->
             when (call.method) {
+                "requestNotificationPermission" -> withNotificationPermission(result) { true }
                 "showDebugNotification" -> withNotificationPermission(result) {
                     DebugNotifications.show(this)
                 }

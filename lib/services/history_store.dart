@@ -47,6 +47,7 @@ class HistoryStore {
           .length,
       'whitelist': state['whitelist'],
       'automaticWhitelist': state['automaticWhitelist'] ?? [],
+      'historicalFollowers': state['historicalFollowers'] ?? [],
     };
     try {
       atomicWriteSync(cache, current);

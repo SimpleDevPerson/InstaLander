@@ -338,6 +338,7 @@ class DataService {
           name == HistoryStore.currentName ||
           name == '${HistoryStore.currentName}.tmp' ||
           name == '${HistoryStore.whitelistName}.tmp' ||
+          name == '$_whitelistFile.tmp' ||
           name == _whitelistFile) {
         await entity.delete();
       }
@@ -466,8 +467,10 @@ class DataService {
   }
 
   // Load whitelist
-  static Future<Set<String>> loadWhitelist() async {
-    final directory = await getApplicationDocumentsDirectory();
+  static Future<Set<String>> loadWhitelist({String? path}) async {
+    final directory = path == null
+        ? await getApplicationDocumentsDirectory()
+        : Directory(path);
     final state = File('${directory.path}/${HistoryService.fileName}');
     if (await state.exists()) {
       return compute(_readHistoryWhitelist, state.path);

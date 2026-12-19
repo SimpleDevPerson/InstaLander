@@ -372,5 +372,55 @@
   "driveGuideStartDescription": "Check your account, destination and schedule, then start the export. Confirm with your password if Instagram asks. Wait for Meta to finish the transfer: the files may not appear in Google Drive immediately.",
   "driveGuideImportTitle": "Connect Drive to InstaLander",
   "driveGuideImportDescription": "Return to InstaLander and open Settings → Google Drive. Connect the same Google account and import the available export. You can then enable automatic importing and choose how often to check, including while the app is closed. This setting is separate from the export schedule you chose on Instagram.",
-  "appIconChangeNotice": "The icon changes when you return to your phone’s Home screen."
+  "appIconChangeNotice": "The icon changes when you return to your phone’s Home screen.",
+  "storageTitle": "Storage and history",
+  "storageHighTitle": "Free up app storage",
+  "storageUsage": "Report and Timeline data use {size} MB.",
+  "storageCleanupDescription": "Imports older than 12 months that can be removed: {count}. The last two follower imports, comparison data, current report and whitelist will be kept. Original files on your phone and Google Drive will not be touched.",
+  "storageNothingOld": "There are no old imports to remove. The current report and the last two imports are always kept.",
+  "storageAutomatic": "Automatic history cleanup",
+  "storageAutomaticDescription": "When opening the app or after an import, if data exceeds 50 MB, remove history older than 12 months. Keep the report, whitelist and last two follower imports.",
+  "storageCleanAction": "Clean up old data",
+  "storageSave": "Save",
+  "storageCleaned": "Cleanup complete. Imports removed: {count}.",
+  "storageCleanupError": "Cleanup could not be completed. Try again later.",
+  "@storageUsage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@storageCleanupDescription": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@storageCleaned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storageSection": "Storage",
+  "storageSettingsDescription": "Manage imported files, cache and temporary images.",
+  "storageDiskTotal": "Files and cache on this device",
+  "storageFiles": "Imported files",
+  "storageFilesDescription": "Uploaded exports and report history. Your whitelist and settings are kept.",
+  "storageDeleteFiles": "Delete imported files",
+  "storageDeleteFilesConfirmation": "Imported data and Timeline history will be deleted. Import an export to rebuild the report. Automatic Drive sync will be paused. Your whitelist, settings and original files on your phone and Google Drive will be kept.",
+  "storageCache": "Data cache",
+  "storageCacheDescription": "Temporary data that makes reports load faster. It can be recreated without losing history.",
+  "storageClearCache": "Clear cache",
+  "storagePhotos": "Previews and images",
+  "storagePhotosDescription": "Profile photos and interface images temporarily kept in memory. Clearing them does not affect followers or imported files.",
+  "storageClearPhotos": "Remove previews",
+  "storageMemoryBadge": "RAM",
+  "storageScopeNote": "The total covers imported files and data cache, not the app installation. Images are a temporary RAM cache and are counted separately.",
+  "storageMaintenance": "Maintenance",
+  "storageOldDataDescription": "Keep the last 12 months and the data needed for comparisons.",
+  "storageCategoryCleared": "Category cleared."
 }
